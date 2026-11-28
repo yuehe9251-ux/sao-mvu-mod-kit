@@ -1,0 +1,70 @@
+{
+  "id": "alchemy_craft",
+  "name": "艾恩葛朗特炼金工坊（一体化世界书包）",
+  "version": "1.0.0",
+  "author": "SAO-MVU Official Example",
+  "desc": "纯 JSON 一体化世界书包范例：导入即自动并入 2 条 [MOD:alchemy_craft] 主世界书规则，附带炼金熟稔度进度条与群伤炼金爆裂瓶战技",
+  "vars": {
+    "炼金熟稔": { "type": "number", "default": 10, "min": 0, "max": 1000 },
+    "炼金瓶储备": { "type": "number", "default": 3, "min": 0, "max": 10 }
+  },
+  "computed": {
+    "炼金阶位": "clamp(1 + floor(@mod.炼金熟稔 / 100), 1, 10)",
+    "爆裂威力": "70 + @mod.炼金阶位 * 22 + @状态.计算.合计.智力 * 8"
+  },
+  "bars": [
+    {
+      "id": "alchemy_prof",
+      "label": "炼金熟稔",
+      "var": "炼金熟稔",
+      "max": 1000,
+      "color": "#10b981",
+      "subText": "Lv.{@mod.炼金阶位} · 爆裂瓶余 {@mod.炼金瓶储备} 枚"
+    }
+  ],
+  "cards": [
+    {
+      "id": "alchemy_summary",
+      "title": "炼金工坊档案",
+      "fields": [
+        { "label": "炼金阶位", "value": "@mod.炼金阶位", "suffix": " 阶" },
+        { "label": "爆裂瓶储备", "var": "炼金瓶储备", "suffix": " / 10" },
+        { "label": "预估爆裂威力", "value": "@mod.爆裂威力" }
+      ],
+      "note": "在城镇炼制后 AI 通过 /扩展/alchemy_craft/炼金瓶储备 补充库存"
+    }
+  ],
+  "combatActions": [
+    {
+      "id": "alchemy_bomb",
+      "name": "炼金爆裂瓶",
+      "apCost": 2,
+      "cd": 1,
+      "target": "all_enemies",
+      "costVar": { "var": "炼金瓶储备", "amount": 1 },
+      "effect": {
+        "kind": "damage",
+        "formula": "@mod.爆裂威力",
+        "ignoreDefPct": 35,
+        "dot": { "name": "酸液腐蚀", "turns": 2, "pctMaxHp": 5, "chance": 85 }
+      },
+      "desc": "消耗 1 枚炼金瓶，对全体敌人造成无视 35% 防御的炼金爆炸并附加酸液腐蚀"
+    }
+  ],
+  "worldbookEntries": [
+    {
+      "name": "炼金工坊与药剂调合规则",
+      "constant": false,
+      "keys": ["炼金", "调合", "爆裂瓶", "药水", "草药", "工坊"],
+      "order": 122,
+      "content": "【扩展Mod · 艾恩葛朗特炼金工坊】\n1. 主角拥有炼金熟稔度（`/扩展/alchemy_craft/炼金熟稔`，0~1000）与战斗投掷道具「炼金爆裂瓶」储备（`/扩展/alchemy_craft/炼金瓶储备`，0~10）。\n2. 在城镇药房、铁匠铺角落或安全区旅馆使用草药/怪物素材调合炼金瓶时，请对 `/扩展/alchemy_craft/炼金熟稔` 增加 +15~35，并补充 `/扩展/alchemy_craft/炼金瓶储备` (+1~3)。"
+    },
+    {
+      "name": "炼金爆裂瓶战后演出参考",
+      "constant": false,
+      "keys": ["炼金爆裂瓶", "酸液腐蚀"],
+      "order": 123,
+      "content": "当战报中出现「炼金爆裂瓶」时，请描写玻璃瓶在怪物脚下碎裂、翡翠色炼金火焰与腐蚀酸雾四散的战场演出。"
+    }
+  ]
+}

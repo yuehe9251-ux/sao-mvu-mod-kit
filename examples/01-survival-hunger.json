@@ -1,0 +1,78 @@
+{
+  "id": "survival_hunger",
+  "name": "艾恩葛朗特生存饥饿与口渴",
+  "version": "1.0.0",
+  "author": "SAO-MVU Official Example",
+  "desc": "纯 JSON 零代码范例：新增饱食度与口渴度进度条，随游戏内时间自动消耗；过低时触发虚弱减益，饱腹时提供轻微回复加成",
+  "vars": {
+    "饱食度": { "type": "number", "default": 100, "min": 0, "max": 100 },
+    "口渴度": { "type": "number", "default": 100, "min": 0, "max": 100 }
+  },
+  "computed": {
+    "生理状态": "@mod.饱食度 <= 20 || @mod.口渴度 <= 20 ? '饥渴虚弱' : (@mod.饱食度 >= 80 && @mod.口渴度 >= 80 ? '精力充沛' : '正常')"
+  },
+  "bars": [
+    {
+      "id": "hunger",
+      "label": "饱食",
+      "var": "饱食度",
+      "max": 100,
+      "color": "#f59e0b",
+      "warnBelow": 25,
+      "subText": "野外 -5/h · 安全区减半"
+    },
+    {
+      "id": "thirst",
+      "label": "水分",
+      "var": "口渴度",
+      "max": 100,
+      "color": "#38bdf8",
+      "warnBelow": 25,
+      "subText": "野外 -8/h · 安全区减半"
+    }
+  ],
+  "cards": [
+    {
+      "id": "survival_summary",
+      "title": "生存体征",
+      "fields": [
+        { "label": "当前状态", "value": "@mod.生理状态" },
+        { "label": "饱食度", "var": "饱食度", "suffix": " / 100" },
+        { "label": "口渴度", "var": "口渴度", "suffix": " / 100" }
+      ],
+      "note": "提示：进食食物或饮水后 AI 会通过 /扩展/survival_hunger/ 恢复数值"
+    }
+  ],
+  "turnRules": [
+    { "var": "饱食度", "deltaPerHour": -5, "safeZoneScale": 0.5 },
+    { "var": "口渴度", "deltaPerHour": -8, "safeZoneScale": 0.5 }
+  ],
+  "statBonuses": [
+    {
+      "id": "well_fed",
+      "name": "饱腹充沛",
+      "type": "增益",
+      "when": "@mod.饱食度 >= 80 && @mod.口渴度 >= 80",
+      "pct": { "回复": 15 },
+      "desc": "饱食与水分充足，自然回复 +15%"
+    },
+    {
+      "id": "starving",
+      "name": "饥渴虚弱",
+      "type": "减益",
+      "when": "@mod.饱食度 <= 20 || @mod.口渴度 <= 20",
+      "fix": { "AP": -1 },
+      "pct": { "攻击": -15 },
+      "desc": "极度饥渴导致体能下降：攻击 -15%、AP -1"
+    }
+  ],
+  "worldbookEntries": [
+    {
+      "name": "生存饥饿与进食规则",
+      "constant": true,
+      "keys": ["饥饿", "饱食", "进食", "食物", "饮水", "口渴"],
+      "order": 120,
+      "content": "【扩展Mod · 生存饥饿与口渴】\n1. 主角的饱食度与口渴度存放在 `/扩展/survival_hunger/饱食度` 与 `/扩展/survival_hunger/口渴度`（0~100，随时间由系统自动衰减，无需手动扣减时间损耗）。\n2. 当剧情中主角进食食物或饮用饮料/泉水时，请按食物分量在 `<UpdateVariable>` 中对 `/扩展/survival_hunger/饱食度`（零食 +15~25、正餐 +40~65）或 `/扩展/survival_hunger/口渴度`（+30~60）执行 `delta` 回复。\n3. 若快照显示饱食度或口渴度 <= 20，请在剧情中自然描写饥肠辘辘、口干舌燥与体力下降的体感。"
+    }
+  ]
+}

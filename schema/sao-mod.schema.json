@@ -1,0 +1,147 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "SAO-MVU Mod Manifest v1.0",
+  "type": "object",
+  "required": ["id", "name"],
+  "properties": {
+    "id": { "type": "string", "minLength": 1, "maxLength": 48 },
+    "name": { "type": "string", "minLength": 1 },
+    "version": { "type": "string", "default": "1.0.0" },
+    "author": { "type": "string" },
+    "desc": { "type": "string" },
+    "vars": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "type": { "enum": ["number", "string", "boolean"] },
+          "default": {},
+          "min": { "type": ["number", "string"] },
+          "max": { "type": ["number", "string"] }
+        }
+      }
+    },
+    "computed": {
+      "type": "object",
+      "additionalProperties": { "type": ["string", "number", "boolean"] }
+    },
+    "bars": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "label"],
+        "properties": {
+          "id": { "type": "string" },
+          "label": { "type": "string" },
+          "var": { "type": "string" },
+          "value": { "type": ["number", "string"] },
+          "max": { "type": ["number", "string"] },
+          "unit": { "type": "string" },
+          "color": { "type": "string" },
+          "warnBelow": { "type": "number" },
+          "subText": { "type": "string" },
+          "visibleWhen": { "type": ["string", "boolean"] }
+        }
+      }
+    },
+    "cards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title"],
+        "properties": {
+          "id": { "type": "string" },
+          "title": { "type": "string" },
+          "visibleWhen": { "type": ["string", "boolean"] },
+          "note": { "type": "string" },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": { "type": "string" },
+                "var": { "type": "string" },
+                "value": { "type": ["string", "number", "boolean"] },
+                "suffix": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "turnRules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["var"],
+        "properties": {
+          "var": { "type": "string" },
+          "deltaPerHour": { "type": "number" },
+          "safeZoneScale": { "type": "number" },
+          "deltaPerTurn": { "type": "number" },
+          "when": { "type": ["string", "boolean"] }
+        }
+      }
+    },
+    "statBonuses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "type": { "enum": ["增益", "减益"] },
+          "when": { "type": ["string", "boolean"] },
+          "fix": { "type": "object" },
+          "pct": { "type": "object" },
+          "desc": { "type": "string" }
+        }
+      }
+    },
+    "combatActions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "apCost": { "type": "number", "minimum": 0 },
+          "cd": { "type": "number", "minimum": 0 },
+          "target": { "enum": ["enemy", "all_enemies", "ally", "all_allies", "self"] },
+          "targets": { "type": "number", "minimum": 1 },
+          "visibleWhen": { "type": ["string", "boolean"] },
+          "costVar": {
+            "type": "object",
+            "required": ["var", "amount"],
+            "properties": {
+              "var": { "type": "string" },
+              "amount": { "type": "number", "minimum": 0 }
+            }
+          },
+          "effect": { "type": "object" },
+          "desc": { "type": "string" }
+        }
+      }
+    },
+    "worldbookEntries": {
+      "type": "array",
+      "description": "随 Mod 直接并入角色卡主世界书的条目，导入时自动统一打 [MOD:<id>] 标签",
+      "items": {
+        "type": "object",
+        "required": ["name", "content"],
+        "properties": {
+          "name": { "type": "string" },
+          "content": { "type": "string" },
+          "constant": { "type": "boolean", "default": true },
+          "keys": { "type": "array", "items": { "type": "string" } },
+          "order": { "type": "number", "default": 100 },
+          "depth": { "type": "number", "default": 4 },
+          "probability": { "type": "number", "default": 100 },
+          "enabled": { "type": "boolean", "default": true }
+        }
+      }
+    }
+  }
+}
