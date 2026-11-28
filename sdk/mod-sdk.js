@@ -845,6 +845,95 @@
     return (((y * 12 + mo) * 31 + d) * 24 + h) * 60 + mi;
   }
 
+  // ── 热插拔掩码同步：停用/卸载 Mod 时立刻在 /扩展.__active 隐身（0 Token）并清除对应 __mod_ 临时加成，保留原数据随时可无损复启 ──
+  function isBuffOwnedByActive(buffKey, activeIds) {
+    for (let i = 0; i < activeIds.length; i++) {
+      if (buffKey.indexOf('__mod_' + activeIds[i] + '_') === 0) return true;
+    }
+    return false;
+  }
+
+  function syncActiveMask(statData) {
+    if (!isObj(statData)) return false;
+    const active = getActiveMods();
+    const activeIds = active.map((m) => m.id);
+    let changed = false;
+
+    const extRoot = isObj(statData['扩展']) ? statData['扩展'] : null;
+    if (extRoot) {
+      const prev = Array.isArray(extRoot.__active) ? extRoot.__active : null;
+      if (!prev || JSON.stringify(prev) !== JSON.stringify(activeIds)) {
+        extRoot.__active = activeIds.slice();
+        changed = true;
+      }
+    }
+
+    const stObj = isObj(statData['状态']) ? statData['状态'] : null;
+    const tempMap = stObj && isObj(stObj['临时']) ? stObj['临时'] : null;
+    if (tempMap) {
+      Object.keys(tempMap).forEach((k) => {
+        if (k.indexOf('__mod_') === 0 && !isBuffOwnedByActive(k, activeIds)) {
+          delete tempMap[k];
+          changed = true;
+        }
+      });
+    }
+    return changed;
+  }
+
+  function getInactiveModDataKeys(statData) {
+    if (!isObj(statData) || !isObj(statData['扩展'])) return [];
+    const activeSet = new Set(getActiveMods().map((m) => m.id));
+    return Object.keys(statData['扩展']).filter((k) => {
+      if (k === '$meta' || k.indexOf('__') === 0) return false;
+      return !activeSet.has(k);
+    });
+  }
+
+  function purgeInactiveModData(statData) {
+    const out = { removedIds: [], removedBuffs: 0, deletedExtRoot: false, changed: false };
+    if (!isObj(statData)) return out;
+    const activeIds = getActiveMods().map((m) => m.id);
+    const activeSet = new Set(activeIds);
+
+    if (isObj(statData['扩展'])) {
+      const ext = statData['扩展'];
+      Object.keys(ext).forEach((k) => {
+        if (k === '$meta' || k.indexOf('__') === 0) return;
+        if (!activeSet.has(k)) {
+          delete ext[k];
+          out.removedIds.push(k);
+          out.changed = true;
+        }
+      });
+      const remainDataKeys = Object.keys(ext).filter((k) => k !== '$meta' && k.indexOf('__') !== 0);
+      if (!remainDataKeys.length && !activeIds.length) {
+        delete statData['扩展'];
+        out.deletedExtRoot = true;
+        out.changed = true;
+      } else {
+        const prev = Array.isArray(ext.__active) ? ext.__active : null;
+        if (!prev || JSON.stringify(prev) !== JSON.stringify(activeIds)) {
+          ext.__active = activeIds.slice();
+          out.changed = true;
+        }
+      }
+    }
+
+    const stObj = isObj(statData['状态']) ? statData['状态'] : null;
+    const tempMap = stObj && isObj(stObj['临时']) ? stObj['临时'] : null;
+    if (tempMap) {
+      Object.keys(tempMap).forEach((k) => {
+        if (k.indexOf('__mod_') === 0 && !isBuffOwnedByActive(k, activeIds)) {
+          delete tempMap[k];
+          out.removedBuffs += 1;
+          out.changed = true;
+        }
+      });
+    }
+    return out;
+  }
+
   // ── 监视器联动入口：补默认值、钳制、时间衰减、成长装备 statBonuses 与 JS 钩子 ──
   function runMonitorAudit(statData) {
     if (!isObj(statData)) return false;
@@ -859,17 +948,17 @@
     const validModBuffKeys = new Set();
 
     if (!active.length) {
-      // 无启用 Mod 时仅清理残留的 __mod_ 临时条目
-      Object.keys(tempMap).forEach((k) => {
-        if (k.indexOf('__mod_') === 0) {
-          delete tempMap[k];
-          changed = true;
-        }
-      });
+      // 无启用 Mod 时：清理残留 __mod_ 临时条目；若存档内有遗留 /扩展 数据则写入空掩码 __active=[] 让 var-list.ejs 零 Token 隐身
+      if (syncActiveMask(statData)) changed = true;
       return changed;
     }
 
     const ext = extRoot || (statData['扩展'] = {});
+    const activeIds = active.map((m) => m.id);
+    if (!Array.isArray(ext.__active) || JSON.stringify(ext.__active) !== JSON.stringify(activeIds)) {
+      ext.__active = activeIds.slice();
+      changed = true;
+    }
     const curMin = timeToTotalMinutes(obj(statData['世界'])['时间']);
     const isSafeZone = obj(statData['主角'])['安全区'] === true;
 
@@ -1179,6 +1268,9 @@
     evalExpr,
     renderTemplateText,
     computeModScope,
+    syncActiveMask,
+    getInactiveModDataKeys,
+    purgeInactiveModData,
     runMonitorAudit,
     getPanelWidgets,
     getCombatActions,
