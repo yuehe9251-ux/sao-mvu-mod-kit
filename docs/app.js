@@ -134,7 +134,7 @@
         <div class="mod-tags">${(m.tags || []).map((t) => `<span class="mtag">${esc(t)}</span>`).join('')}</div>
         <div class="mod-actions">
           <button type="button" class="btn sm primary" data-act="copy" data-id="${esc(m.id)}">一键复制</button>
-          <a class="btn sm emerald" href="./downloads/${encodeURIComponent(m.filename)}" download>下载文件</a>
+          <a class="btn sm emerald" href="${m.community ? ('/api/mods?download=' + encodeURIComponent(m.id)) : ('./downloads/' + encodeURIComponent(m.filename))}" download="${esc(m.filename)}">下载文件</a>
           <button type="button" class="btn sm" data-act="view" data-id="${esc(m.id)}">源码与预览</button>
           ${isJson ? `<button type="button" class="btn sm gold" data-act="sandbox" data-id="${esc(m.id)}">进沙盒测试</button>` : ''}
           <button type="button" class="like-btn ${liked ? 'liked' : ''}" data-act="like" data-id="${esc(m.id)}" title="${liked ? '取消点赞' : '为这个 Mod 点赞'}">
@@ -196,7 +196,9 @@
     $('#modal-title').textContent = `${item.name} (${item.filename})`;
     $('#modal-code').textContent = state.modalCode;
     const dl = $('#modal-dl');
-    dl.href = './downloads/' + encodeURIComponent(item.filename);
+    dl.href = item.community
+      ? ('/api/mods?download=' + encodeURIComponent(item.id))
+      : ('./downloads/' + encodeURIComponent(item.filename));
     dl.setAttribute('download', item.filename);
 
     const pvBox = $('#modal-preview-box');
@@ -548,18 +550,42 @@
     copyText(u, '已复制 AGENT_MOD_SPEC Raw 直链！');
   });
 
-  // ── 启动加载 Catalog ──
+  // ── 启动加载 Catalog（合并静态官方精选 + KV 一键审核上架的社区 Mod） ──
   async function boot() {
     $('#prompt-idea').value = PROMPT_PRESETS.bar;
     refreshPrompt();
     try {
-      const res = await fetch('./data/mods-catalog.json', { cache: 'no-cache' });
-      state.catalog = await res.json();
+      const [catRes, commRes] = await Promise.all([
+        fetch('./data/mods-catalog.json', { cache: 'no-cache' }),
+        fetch('/api/mods', { cache: 'no-store' }).catch(() => null),
+      ]);
+      const catalog = await catRes.json();
+      let commItems = [];
+      if (commRes && commRes.ok) {
+        const commData = await commRes.json().catch(() => null);
+        if (commData && commData.ok && Array.isArray(commData.items)) {
+          commItems = commData.items;
+        }
+      }
+      const seen = new Set();
+      const merged = [];
+      // 社区新上架 Mod 与官方精选自动按 ID 去重合并
+      for (const it of [...commItems, ...(catalog.items || [])]) {
+        if (!it || !it.id || seen.has(it.id)) continue;
+        seen.add(it.id);
+        merged.push(it);
+      }
+      catalog.items = merged;
+      catalog.totalCount = merged.length;
+      catalog.jsonCount = merged.filter((x) => x.kind === 'json').length;
+      catalog.jsCount = merged.filter((x) => x.kind === 'js').length;
+      catalog.communityCount = commItems.length;
+      state.catalog = catalog;
       $('#hero-stats').innerHTML = `
-        <span class="stat-chip"><b>${state.catalog.totalCount}</b>官方精选 Mod</span>
+        <span class="stat-chip"><b>${state.catalog.totalCount}</b>在线可装 Mod</span>
         <span class="stat-chip"><b>${state.catalog.jsonCount}</b>纯 JSON 直装</span>
         <span class="stat-chip"><b>${state.catalog.jsCount}</b>JS 战斗钩子</span>
-        <span class="stat-chip"><b>SDK v${esc(state.catalog.sdkVersion)}</b>A5+ 兼容</span>
+        ${commItems.length ? `<span class="stat-chip"><b>${commItems.length}</b>社区已上架</span>` : `<span class="stat-chip"><b>SDK v${esc(state.catalog.sdkVersion)}</b>A5+ 兼容</span>`}
       `;
       renderCatalog();
       fetchRemoteLikes();
