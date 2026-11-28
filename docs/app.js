@@ -553,7 +553,7 @@
     $('#prompt-idea').value = PROMPT_PRESETS.bar;
     refreshPrompt();
     try {
-      const res = await fetch('./data/mods-catalog.json');
+      const res = await fetch('./data/mods-catalog.json', { cache: 'no-cache' });
       state.catalog = await res.json();
       $('#hero-stats').innerHTML = `
         <span class="stat-chip"><b>${state.catalog.totalCount}</b>官方精选 Mod</span>

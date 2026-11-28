@@ -7,6 +7,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -154,4 +155,21 @@ const catalog = {
 };
 
 fs.writeFileSync(path.join(DATA_DIR, 'mods-catalog.json'), JSON.stringify(catalog, null, 2), 'utf8');
+
+// 自动为 styles.css / mod-sdk.js / app.js 写入内容哈希版本号，彻底杜绝 Cloudflare 4 小时浏览器缓存导致新版 HTML 配旧版 JS 的问题
+const shortHash = (p) => crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex').slice(0, 8);
+const indexPath = path.join(DOCS_DIR, 'index.html');
+if (fs.existsSync(indexPath)) {
+  const cssVer = shortHash(path.join(DOCS_DIR, 'styles.css'));
+  const sdkVer = shortHash(path.join(SDK_DST_DIR, 'mod-sdk.js'));
+  const appVer = shortHash(path.join(DOCS_DIR, 'app.js'));
+  let html = fs.readFileSync(indexPath, 'utf8');
+  html = html
+    .replace(/href="\.\/styles\.css(?:\?v=[a-f0-9]+)?"/g, `href="./styles.css?v=${cssVer}"`)
+    .replace(/src="\.\/sdk\/mod-sdk\.js(?:\?v=[a-f0-9]+)?"/g, `src="./sdk/mod-sdk.js?v=${sdkVer}"`)
+    .replace(/src="\.\/app\.js(?:\?v=[a-f0-9]+)?"/g, `src="./app.js?v=${appVer}"`);
+  fs.writeFileSync(indexPath, html, 'utf8');
+  console.log(`[build-site] Cache-busted assets: styles.css?v=${cssVer}, mod-sdk.js?v=${sdkVer}, app.js?v=${appVer}`);
+}
+
 console.log(`[build-site] Generated catalog with ${items.length} mods (${catalog.jsonCount} JSON, ${catalog.jsCount} JS) -> docs/data/mods-catalog.json`);
