@@ -28,7 +28,7 @@
         </div>
         <div class="hero-links">
           <a class="btn emerald" href="./downloads/SAO-MVU-Official-JSON-Bundle.json" download>📦 一键下载全部官方 JSON 合集包</a>
-          <a class="btn primary" href="https://github.com/yuehe9251-ux/sao-mvu-mod-kit/issues/new?template=submit-mod.md" target="_blank" rel="noopener">✦ 投稿我的 Mod</a>
+          <button type="button" class="btn primary" id="btn-open-submit">✦ 网页直投 Mod（Discord）</button>
         </div>
       </div>
     </header>
@@ -51,6 +51,7 @@
           <button type="button" class="fchip" data-filter="wb">含主书规则</button>
           <button type="button" class="fchip" data-filter="combat">战斗技能/弹反</button>
           <button type="button" class="fchip" data-filter="growth">成长/数值联动</button>
+          <button type="button" class="fchip" id="btn-sort-hot" title="按全站点赞数从高到低排序">🔥 按热门排序</button>
         </div>
       </div>
       <div class="mod-grid" id="mod-grid"></div>
@@ -178,6 +179,68 @@ node mvu-seedfuzz/src/cli.mjs run --preset ./seedfuzz/sao-mod-preset.mjs --seeds
       <div class="modal-bd">
         <div id="modal-preview-box"></div>
         <pre class="modal-pre" id="modal-code"></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Discord 网页直投 Mod 弹窗 -->
+  <div class="modal-mask" id="submit-modal">
+    <div class="modal-box">
+      <div class="modal-hd">
+        <b>✦ 网页直投 Mod 至 Discord 审核频道（免登 GitHub）</b>
+        <div style="display:flex;gap:6px">
+          <a class="btn sm" href="https://github.com/yuehe9251-ux/sao-mvu-mod-kit/issues/new?template=submit-mod.md" target="_blank" rel="noopener">GitHub 投稿备选</a>
+          <button type="button" class="btn sm" id="submit-close">✕ 关闭</button>
+        </div>
+      </div>
+      <div class="modal-bd">
+        <form id="submit-form" novalidate>
+          <input class="hp-field" type="text" name="website" tabindex="-1" autocomplete="off" />
+          <div class="form-grid">
+            <div class="form-field">
+              <label>Mod 名称 *</label>
+              <input id="sub-name" type="text" maxlength="64" placeholder="例：艾恩葛朗特钓鱼与烹饪" required />
+            </div>
+            <div class="form-field">
+              <label>Mod 类型 *</label>
+              <select id="sub-kind">
+                <option value="json">纯 JSON 直装（支持内置 worldbookEntries）</option>
+                <option value="js">酒馆助手 JS 钩子脚本（.js）</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label>唯一 ID（选填，JSON 会自动提取）</label>
+              <input id="sub-id" type="text" maxlength="48" placeholder="例：fishing_cooking" />
+            </div>
+            <div class="form-field">
+              <label>作者署名 *</label>
+              <input id="sub-author" type="text" maxlength="40" placeholder="你的昵称" required />
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="form-field">
+              <label>一句话简介</label>
+              <input id="sub-desc" type="text" maxlength="300" placeholder="简述该 Mod 的核心效果与亮点…" />
+            </div>
+            <div class="form-field">
+              <label>联系方式（选填，方便审核反馈）</label>
+              <input id="sub-contact" type="text" maxlength="60" placeholder="Discord 昵称 / QQ（选填）" />
+            </div>
+          </div>
+          <div class="form-field">
+            <label style="display:flex;justify-content:space-between;align-items:center">
+              <span>Mod 源码（JSON 或 JS）*</span>
+              <button type="button" class="btn sm" id="btn-sub-pick-file">📂 从本地 .json/.js 文件导入</button>
+            </label>
+            <input type="file" id="sub-file-input" accept=".json,.js,application/json,text/javascript" style="display:none" />
+            <textarea id="sub-code" placeholder="粘贴你的完整 JSON 或 JS 源码（纯 JSON 提交前会自动跑 SAO_MOD 校验）…"></textarea>
+          </div>
+          <div id="sub-status" class="status-box" style="display:none"></div>
+          <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
+            <button type="button" class="btn" id="btn-sub-validate">先校验 JSON</button>
+            <button type="submit" class="btn primary" id="btn-sub-send">🚀 发送投稿至 Discord</button>
+          </div>
+        </form>
       </div>
     </div>
   </div>

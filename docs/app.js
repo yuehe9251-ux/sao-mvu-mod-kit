@@ -1,10 +1,24 @@
 (function () {
   'use strict';
 
+  const LIKED_STORE_KEY = 'sao_mod_liked_v1';
+  const LOCAL_COUNTS_KEY = 'sao_mod_local_counts_v1';
+
+  function loadJsonLs(key, fb) {
+    try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fb; } catch (e) { return fb; }
+  }
+  function saveJsonLs(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+  }
+
   const state = {
     catalog: null,
     filter: 'all',
     search: '',
+    sortByHot: false,
+    likesMode: 'local',
+    likeCounts: loadJsonLs(LOCAL_COUNTS_KEY, {}),
+    likedIds: loadJsonLs(LIKED_STORE_KEY, {}),
     promptPreset: 'bar',
     promptMode: 'json',
     modalCode: '',
@@ -82,10 +96,17 @@
     return true;
   }
 
+  function getLikeCount(modId) {
+    return Math.max(0, Number(state.likeCounts && state.likeCounts[modId]) || 0);
+  }
+
   function renderCatalog() {
     const grid = $('#mod-grid');
     if (!grid || !state.catalog) return;
-    const list = (state.catalog.items || []).filter(matchesFilter);
+    const list = (state.catalog.items || []).filter(matchesFilter).slice();
+    if (state.sortByHot) {
+      list.sort((a, b) => getLikeCount(b.id) - getLikeCount(a.id));
+    }
     if (!list.length) {
       grid.innerHTML = '<div class="card" style="grid-column:1/-1;color:var(--dim)">没有匹配的 Mod，试试清空筛选条件或到「AI 写 Mod 提示词」生成一个专属 Mod！</div>';
       return;
@@ -99,6 +120,8 @@
       if (c.bonuses) statBits.push('动态加成' + c.bonuses);
       if (c.actions) statBits.push('战技' + c.actions);
       if (c.hasHooks) statBits.push('JS生命周期钩子');
+      const liked = !!(state.likedIds && state.likedIds[m.id]);
+      const likeNum = getLikeCount(m.id);
       return `<article class="mod-card" data-mod-id="${esc(m.id)}">
         <div class="mod-hd">
           <div>
@@ -114,9 +137,58 @@
           <a class="btn sm emerald" href="./downloads/${encodeURIComponent(m.filename)}" download>下载文件</a>
           <button type="button" class="btn sm" data-act="view" data-id="${esc(m.id)}">源码与预览</button>
           ${isJson ? `<button type="button" class="btn sm gold" data-act="sandbox" data-id="${esc(m.id)}">进沙盒测试</button>` : ''}
+          <button type="button" class="like-btn ${liked ? 'liked' : ''}" data-act="like" data-id="${esc(m.id)}" title="${liked ? '取消点赞' : '为这个 Mod 点赞'}">
+            <span class="heart">${liked ? '♥' : '♡'}</span><span data-like-num>${likeNum}</span>
+          </button>
         </div>
       </article>`;
     }).join('');
+  }
+
+  async function fetchRemoteLikes() {
+    try {
+      const resp = await fetch('/api/likes', { cache: 'no-store' });
+      if (!resp.ok) return;
+      const data = await resp.json();
+      if (data && data.ok && data.counts && typeof data.counts === 'object') {
+        state.likesMode = data.mode || 'local';
+        if (state.likesMode === 'kv') {
+          state.likeCounts = data.counts;
+          saveJsonLs(LOCAL_COUNTS_KEY, state.likeCounts);
+        }
+        renderCatalog();
+      }
+    } catch (e) {}
+  }
+
+  async function toggleModLike(modId) {
+    const prevLiked = !!state.likedIds[modId];
+    const nextLiked = !prevLiked;
+    const prevCount = getLikeCount(modId);
+    state.likedIds[modId] = nextLiked;
+    state.likeCounts[modId] = Math.max(0, prevCount + (nextLiked ? 1 : -1));
+    saveJsonLs(LIKED_STORE_KEY, state.likedIds);
+    saveJsonLs(LOCAL_COUNTS_KEY, state.likeCounts);
+    renderCatalog();
+
+    try {
+      const resp = await fetch('/api/likes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ modId, action: nextLiked ? 'like' : 'unlike' }),
+      });
+      if (resp.ok) {
+        const data = await resp.json();
+        if (data && data.ok && data.mode === 'kv') {
+          state.likesMode = 'kv';
+          state.likeCounts[modId] = Number(data.count) || 0;
+          state.likedIds[modId] = !!data.liked;
+          saveJsonLs(LIKED_STORE_KEY, state.likedIds);
+          saveJsonLs(LOCAL_COUNTS_KEY, state.likeCounts);
+          renderCatalog();
+        }
+      }
+    } catch (e) {}
   }
 
   function openModModal(item) {
@@ -141,19 +213,31 @@
   $('#modal-copy').addEventListener('click', () => copyText(state.modalCode, '已复制 Mod 源码！'));
 
   $('#mod-search').addEventListener('input', (e) => { state.search = e.target.value; renderCatalog(); });
-  $$('#filter-chips .fchip').forEach((btn) => {
+  $$('#filter-chips .fchip[data-filter]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.filter = btn.getAttribute('data-filter');
-      $$('#filter-chips .fchip').forEach((b) => b.classList.toggle('on', b === btn));
+      $$('#filter-chips .fchip[data-filter]').forEach((b) => b.classList.toggle('on', b === btn));
       renderCatalog();
     });
   });
+  const hotBtn = $('#btn-sort-hot');
+  if (hotBtn) {
+    hotBtn.addEventListener('click', () => {
+      state.sortByHot = !state.sortByHot;
+      hotBtn.classList.toggle('on', state.sortByHot);
+      renderCatalog();
+    });
+  }
 
   $('#mod-grid').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-act]');
     if (!btn || !state.catalog) return;
     const act = btn.getAttribute('data-act');
     const id = btn.getAttribute('data-id');
+    if (act === 'like') {
+      toggleModLike(id);
+      return;
+    }
     const item = state.catalog.items.find((x) => x.id === id);
     if (!item) return;
     if (act === 'copy') {
@@ -164,6 +248,113 @@
       $('#val-input').value = item.code;
       $$('.nav-tab').find((b) => b.getAttribute('data-tab') === 'validator').click();
       runValidator();
+    }
+  });
+
+  // ── Discord 网页直投 Mod 弹窗逻辑 ──
+  const subModal = $('#submit-modal');
+  const subStatus = $('#sub-status');
+  function setSubStatus(kind, msg) {
+    if (!subStatus) return;
+    subStatus.style.display = msg ? '' : 'none';
+    subStatus.className = 'status-box' + (kind === 'ok' ? ' ok' : (kind === 'err' ? ' err' : ''));
+    subStatus.textContent = msg || '';
+  }
+  $('#btn-open-submit')?.addEventListener('click', () => {
+    setSubStatus('', '');
+    subModal?.classList.add('show');
+  });
+  $('#submit-close')?.addEventListener('click', () => subModal?.classList.remove('show'));
+  subModal?.addEventListener('click', (e) => { if (e.target === subModal) subModal.classList.remove('show'); });
+  $('#btn-sub-pick-file')?.addEventListener('click', () => {
+    const fi = $('#sub-file-input');
+    if (fi) { fi.value = ''; fi.click(); }
+  });
+  $('#sub-file-input')?.addEventListener('change', (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const isJs = /\.js$/i.test(f.name);
+    $('#sub-kind').value = isJs ? 'js' : 'json';
+    const reader = new FileReader();
+    reader.onload = () => {
+      const txt = String(reader.result || '');
+      $('#sub-code').value = txt;
+      if (!isJs) {
+        try {
+          const p = JSON.parse(txt);
+          if (p.name && !$('#sub-name').value) $('#sub-name').value = p.name;
+          if (p.id && !$('#sub-id').value) $('#sub-id').value = p.id;
+          if (p.author && !$('#sub-author').value) $('#sub-author').value = p.author;
+          if (p.desc && !$('#sub-desc').value) $('#sub-desc').value = p.desc;
+          setSubStatus('ok', '✓ 已导入文件并自动识别元数据，JSON 语法合法！');
+        } catch (err) {
+          setSubStatus('err', '✗ 导入的 JSON 语法有误：' + (err && err.message ? err.message : String(err)));
+        }
+      } else {
+        if (!$('#sub-name').value) $('#sub-name').value = f.name.replace(/\.js$/i, '');
+        setSubStatus('ok', `✓ 已导入 JS 脚本文件：${f.name}`);
+      }
+    };
+    reader.readAsText(f, 'utf-8');
+  });
+  $('#btn-sub-validate')?.addEventListener('click', () => {
+    const kind = $('#sub-kind').value;
+    const code = ($('#sub-code').value || '').trim();
+    if (!code) { setSubStatus('err', '请先粘贴或导入源码'); return; }
+    if (kind === 'js') {
+      setSubStatus('ok', `✓ JS 脚本长度 ${(code.length / 1024).toFixed(1)} KB（请确保通过 SAO_MOD.register 注册且无语法错误）`);
+      return;
+    }
+    try {
+      const p = JSON.parse(code);
+      const pkg = window.SAO_MOD.parseUniversalImport(p, 'submit');
+      if (p.name && !$('#sub-name').value) $('#sub-name').value = p.name;
+      if (p.id && !$('#sub-id').value) $('#sub-id').value = p.id;
+      setSubStatus('ok', `✓ JSON 校验通过！共识别 ${pkg.mods.length} 个 Mod，可直接发送投稿。`);
+    } catch (err) {
+      setSubStatus('err', '✗ JSON 校验失败：' + (err && err.message ? err.message : String(err)));
+    }
+  });
+  $('#submit-form')?.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const sendBtn = $('#btn-sub-send');
+    const name = ($('#sub-name').value || '').trim();
+    const id = ($('#sub-id').value || '').trim();
+    const author = ($('#sub-author').value || '').trim();
+    const contact = ($('#sub-contact').value || '').trim();
+    const kind = $('#sub-kind').value;
+    const desc = ($('#sub-desc').value || '').trim();
+    const code = ($('#sub-code').value || '').trim();
+    const website = (ev.target.querySelector('input[name="website"]')?.value || '').trim();
+
+    if (!name || !author || !code) {
+      setSubStatus('err', '请至少填写「Mod 名称」、「作者署名」和「Mod 源码」。');
+      return;
+    }
+    if (kind === 'json') {
+      try { JSON.parse(code); }
+      catch (err) { setSubStatus('err', '✗ JSON 语法有误，无法提交：' + err.message); return; }
+    }
+    if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = '发送中…'; }
+    setSubStatus('', '正在安全投递至 Discord 审核频道…');
+    try {
+      const resp = await fetch('/api/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, id, author, contact, kind, desc, code, website }),
+      });
+      const data = await resp.json().catch(() => ({ ok: false, error: '服务端响应异常' }));
+      if (resp.ok && data.ok) {
+        setSubStatus('ok', '🎉 ' + (data.message || '投稿已送达 Discord 审核频道！'));
+        showToast('投稿成功！审核通过后将自动上架工坊');
+        ev.target.reset();
+      } else {
+        setSubStatus('err', '✗ ' + (data.error || `提交失败 (${resp.status})`));
+      }
+    } catch (err) {
+      setSubStatus('err', '✗ 网络异常：' + (err && err.message ? err.message : String(err)));
+    } finally {
+      if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = '🚀 发送投稿至 Discord'; }
     }
   });
 
@@ -371,6 +562,7 @@
         <span class="stat-chip"><b>SDK v${esc(state.catalog.sdkVersion)}</b>A5+ 兼容</span>
       `;
       renderCatalog();
+      fetchRemoteLikes();
     } catch (err) {
       $('#mod-grid').innerHTML = `<div class="card" style="grid-column:1/-1;color:var(--red)">加载 Mod 目录失败：${esc(err && err.message ? err.message : err)}</div>`;
     }
