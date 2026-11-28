@@ -1,0 +1,65 @@
+{
+  "id": "crimson_resolve",
+  "name": "红血背水觉醒（纯 JSON 动态战意）",
+  "version": "1.0.0",
+  "author": "SAO-MVU Official Example",
+  "desc": "纯 JSON 零代码范例：实时引用 @主角.当前生命 与 @状态.计算.合计.生命，生命低于 50% 自动激活背水战意条、攻+25%/伤+20% 并解锁绝境必杀技",
+  "vars": {
+    "觉醒阈值": { "type": "number", "default": 50, "min": 10, "max": 80 }
+  },
+  "computed": {
+    "生命比例": "clamp(round(@主角.当前生命 * 100 / max(1, @状态.计算.合计.生命)), 0, 100)",
+    "背水激活": "@mod.生命比例 <= @mod.觉醒阈值",
+    "战意值": "clamp((@mod.觉醒阈值 - @mod.生命比例) * 2, 0, 100)"
+  },
+  "bars": [
+    {
+      "id": "resolve_gauge",
+      "label": "背水战意",
+      "value": "@mod.战意值",
+      "max": 100,
+      "color": "#ef4444",
+      "warnBelow": 100,
+      "subText": "HP {@mod.生命比例}% · 攻+25% / 伤+20%",
+      "visibleWhen": "@mod.背水激活"
+    }
+  ],
+  "cards": [
+    {
+      "id": "resolve_card",
+      "title": "背水一战 · 战意共鸣",
+      "fields": [
+        { "label": "当前生命比例", "value": "@mod.生命比例", "suffix": "%" },
+        { "label": "背水状态", "value": "@mod.背水激活 ? '🔥 已觉醒（攻+25%/伤+20%）' : '待机（HP ≤ 50% 触发）'" }
+      ]
+    }
+  ],
+  "statBonuses": [
+    {
+      "id": "last_stand_buff",
+      "name": "背水觉醒",
+      "type": "增益",
+      "when": "@mod.背水激活",
+      "pct": { "攻击": 25, "伤害": 20 },
+      "desc": "生命低于 50%，意志爆发：攻击 +25%、最终伤害 +20%"
+    }
+  ],
+  "combatActions": [
+    {
+      "id": "desperate_flash",
+      "name": "绝境·背水一闪",
+      "apCost": 3,
+      "cd": 2,
+      "target": "enemy",
+      "targets": 1,
+      "visibleWhen": "@mod.背水激活",
+      "effect": {
+        "kind": "damage",
+        "formula": "(@状态.计算.攻击 * 1.9) + (@mod.战意值 * 2)",
+        "ignoreDefPct": 40,
+        "selfShield": 60
+      },
+      "desc": "仅限背水觉醒时可用：倾尽战意斩出无视 40% 防御的一击并获 60 护盾"
+    }
+  ]
+}

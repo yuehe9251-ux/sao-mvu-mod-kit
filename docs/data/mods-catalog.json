@@ -1,0 +1,603 @@
+{
+  "generatedAt": "2026-11-28T09:19:53.292Z",
+  "sdkVersion": "1.0.0",
+  "repoUrl": "https://github.com/yuehe9251-ux/sao-mvu-mod-kit",
+  "rawSpecUrl": "https://raw.githubusercontent.com/yuehe9251-ux/sao-mvu-mod-kit/main/AGENT_MOD_SPEC.md",
+  "seedfuzzUrl": "https://github.com/yuehe9251-ux/mvu-seedfuzz",
+  "totalCount": 7,
+  "jsonCount": 4,
+  "jsCount": 3,
+  "items": [
+    {
+      "id": "survival_hunger",
+      "name": "艾恩葛朗特生存饥饿与口渴",
+      "version": "1.0.0",
+      "author": "SAO-MVU Official Example",
+      "desc": "纯 JSON 零代码范例：新增饱食度与口渴度进度条，随游戏内时间自动消耗；过低时触发虚弱减益，饱腹时提供轻微回复加成",
+      "kind": "json",
+      "filename": "01-survival-hunger.json",
+      "tags": [
+        "纯JSON直装",
+        "状态条",
+        "主书规则",
+        "动态加成",
+        "时间演化"
+      ],
+      "counts": {
+        "vars": 2,
+        "bars": 2,
+        "bonuses": 2,
+        "actions": 0,
+        "wbEntries": 1,
+        "hasHooks": false
+      },
+      "json": {
+        "id": "survival_hunger",
+        "name": "艾恩葛朗特生存饥饿与口渴",
+        "version": "1.0.0",
+        "author": "SAO-MVU Official Example",
+        "desc": "纯 JSON 零代码范例：新增饱食度与口渴度进度条，随游戏内时间自动消耗；过低时触发虚弱减益，饱腹时提供轻微回复加成",
+        "vars": {
+          "饱食度": {
+            "type": "number",
+            "default": 100,
+            "min": 0,
+            "max": 100
+          },
+          "口渴度": {
+            "type": "number",
+            "default": 100,
+            "min": 0,
+            "max": 100
+          }
+        },
+        "computed": {
+          "生理状态": "@mod.饱食度 <= 20 || @mod.口渴度 <= 20 ? '饥渴虚弱' : (@mod.饱食度 >= 80 && @mod.口渴度 >= 80 ? '精力充沛' : '正常')"
+        },
+        "bars": [
+          {
+            "id": "hunger",
+            "label": "饱食",
+            "var": "饱食度",
+            "max": 100,
+            "color": "#f59e0b",
+            "warnBelow": 25,
+            "subText": "野外 -5/h · 安全区减半"
+          },
+          {
+            "id": "thirst",
+            "label": "水分",
+            "var": "口渴度",
+            "max": 100,
+            "color": "#38bdf8",
+            "warnBelow": 25,
+            "subText": "野外 -8/h · 安全区减半"
+          }
+        ],
+        "cards": [
+          {
+            "id": "survival_summary",
+            "title": "生存体征",
+            "fields": [
+              {
+                "label": "当前状态",
+                "value": "@mod.生理状态"
+              },
+              {
+                "label": "饱食度",
+                "var": "饱食度",
+                "suffix": " / 100"
+              },
+              {
+                "label": "口渴度",
+                "var": "口渴度",
+                "suffix": " / 100"
+              }
+            ],
+            "note": "提示：进食食物或饮水后 AI 会通过 /扩展/survival_hunger/ 恢复数值"
+          }
+        ],
+        "turnRules": [
+          {
+            "var": "饱食度",
+            "deltaPerHour": -5,
+            "safeZoneScale": 0.5
+          },
+          {
+            "var": "口渴度",
+            "deltaPerHour": -8,
+            "safeZoneScale": 0.5
+          }
+        ],
+        "statBonuses": [
+          {
+            "id": "well_fed",
+            "name": "饱腹充沛",
+            "type": "增益",
+            "when": "@mod.饱食度 >= 80 && @mod.口渴度 >= 80",
+            "pct": {
+              "回复": 15
+            },
+            "desc": "饱食与水分充足，自然回复 +15%"
+          },
+          {
+            "id": "starving",
+            "name": "饥渴虚弱",
+            "type": "减益",
+            "when": "@mod.饱食度 <= 20 || @mod.口渴度 <= 20",
+            "fix": {
+              "AP": -1
+            },
+            "pct": {
+              "攻击": -15
+            },
+            "desc": "极度饥渴导致体能下降：攻击 -15%、AP -1"
+          }
+        ],
+        "worldbookEntries": [
+          {
+            "name": "生存饥饿与进食规则",
+            "constant": true,
+            "keys": [
+              "饥饿",
+              "饱食",
+              "进食",
+              "食物",
+              "饮水",
+              "口渴"
+            ],
+            "order": 120,
+            "content": "【扩展Mod · 生存饥饿与口渴】\n1. 主角的饱食度与口渴度存放在 `/扩展/survival_hunger/饱食度` 与 `/扩展/survival_hunger/口渴度`（0~100，随时间由系统自动衰减，无需手动扣减时间损耗）。\n2. 当剧情中主角进食食物或饮用饮料/泉水时，请按食物分量在 `<UpdateVariable>` 中对 `/扩展/survival_hunger/饱食度`（零食 +15~25、正餐 +40~65）或 `/扩展/survival_hunger/口渴度`（+30~60）执行 `delta` 回复。\n3. 若快照显示饱食度或口渴度 <= 20，请在剧情中自然描写饥肠辘辘、口干舌燥与体力下降的体感。"
+          }
+        ]
+      },
+      "code": "{\n  \"id\": \"survival_hunger\",\n  \"name\": \"艾恩葛朗特生存饥饿与口渴\",\n  \"version\": \"1.0.0\",\n  \"author\": \"SAO-MVU Official Example\",\n  \"desc\": \"纯 JSON 零代码范例：新增饱食度与口渴度进度条，随游戏内时间自动消耗；过低时触发虚弱减益，饱腹时提供轻微回复加成\",\n  \"vars\": {\n    \"饱食度\": { \"type\": \"number\", \"default\": 100, \"min\": 0, \"max\": 100 },\n    \"口渴度\": { \"type\": \"number\", \"default\": 100, \"min\": 0, \"max\": 100 }\n  },\n  \"computed\": {\n    \"生理状态\": \"@mod.饱食度 <= 20 || @mod.口渴度 <= 20 ? '饥渴虚弱' : (@mod.饱食度 >= 80 && @mod.口渴度 >= 80 ? '精力充沛' : '正常')\"\n  },\n  \"bars\": [\n    {\n      \"id\": \"hunger\",\n      \"label\": \"饱食\",\n      \"var\": \"饱食度\",\n      \"max\": 100,\n      \"color\": \"#f59e0b\",\n      \"warnBelow\": 25,\n      \"subText\": \"野外 -5/h · 安全区减半\"\n    },\n    {\n      \"id\": \"thirst\",\n      \"label\": \"水分\",\n      \"var\": \"口渴度\",\n      \"max\": 100,\n      \"color\": \"#38bdf8\",\n      \"warnBelow\": 25,\n      \"subText\": \"野外 -8/h · 安全区减半\"\n    }\n  ],\n  \"cards\": [\n    {\n      \"id\": \"survival_summary\",\n      \"title\": \"生存体征\",\n      \"fields\": [\n        { \"label\": \"当前状态\", \"value\": \"@mod.生理状态\" },\n        { \"label\": \"饱食度\", \"var\": \"饱食度\", \"suffix\": \" / 100\" },\n        { \"label\": \"口渴度\", \"var\": \"口渴度\", \"suffix\": \" / 100\" }\n      ],\n      \"note\": \"提示：进食食物或饮水后 AI 会通过 /扩展/survival_hunger/ 恢复数值\"\n    }\n  ],\n  \"turnRules\": [\n    { \"var\": \"饱食度\", \"deltaPerHour\": -5, \"safeZoneScale\": 0.5 },\n    { \"var\": \"口渴度\", \"deltaPerHour\": -8, \"safeZoneScale\": 0.5 }\n  ],\n  \"statBonuses\": [\n    {\n      \"id\": \"well_fed\",\n      \"name\": \"饱腹充沛\",\n      \"type\": \"增益\",\n      \"when\": \"@mod.饱食度 >= 80 && @mod.口渴度 >= 80\",\n      \"pct\": { \"回复\": 15 },\n      \"desc\": \"饱食与水分充足，自然回复 +15%\"\n    },\n    {\n      \"id\": \"starving\",\n      \"name\": \"饥渴虚弱\",\n      \"type\": \"减益\",\n      \"when\": \"@mod.饱食度 <= 20 || @mod.口渴度 <= 20\",\n      \"fix\": { \"AP\": -1 },\n      \"pct\": { \"攻击\": -15 },\n      \"desc\": \"极度饥渴导致体能下降：攻击 -15%、AP -1\"\n    }\n  ],\n  \"worldbookEntries\": [\n    {\n      \"name\": \"生存饥饿与进食规则\",\n      \"constant\": true,\n      \"keys\": [\"饥饿\", \"饱食\", \"进食\", \"食物\", \"饮水\", \"口渴\"],\n      \"order\": 120,\n      \"content\": \"【扩展Mod · 生存饥饿与口渴】\\n1. 主角的饱食度与口渴度存放在 `/扩展/survival_hunger/饱食度` 与 `/扩展/survival_hunger/口渴度`（0~100，随时间由系统自动衰减，无需手动扣减时间损耗）。\\n2. 当剧情中主角进食食物或饮用饮料/泉水时，请按食物分量在 `<UpdateVariable>` 中对 `/扩展/survival_hunger/饱食度`（零食 +15~25、正餐 +40~65）或 `/扩展/survival_hunger/口渴度`（+30~60）执行 `delta` 回复。\\n3. 若快照显示饱食度或口渴度 <= 20，请在剧情中自然描写饥肠辘辘、口干舌燥与体力下降的体感。\"\n    }\n  ]\n}\n"
+    },
+    {
+      "id": "growth_blade",
+      "name": "噬魂成长魔剑（经验共鸣）",
+      "version": "1.0.0",
+      "author": "SAO-MVU Official Example",
+      "desc": "纯 JSON 零代码范例：引用原卡 @主角.经验 自动升阶（每 500 EXP 升 1 阶，上限 20 阶），穿戴名称含「噬魂」的武器时自动提供动态攻防与专属战技",
+      "kind": "json",
+      "filename": "02-growth-blade.json",
+      "tags": [
+        "纯JSON直装",
+        "状态条",
+        "主书规则",
+        "动态加成",
+        "战斗技能",
+        "成长装备"
+      ],
+      "counts": {
+        "vars": 1,
+        "bars": 1,
+        "bonuses": 1,
+        "actions": 1,
+        "wbEntries": 1,
+        "hasHooks": false
+      },
+      "json": {
+        "id": "growth_blade",
+        "name": "噬魂成长魔剑（经验共鸣）",
+        "version": "1.0.0",
+        "author": "SAO-MVU Official Example",
+        "desc": "纯 JSON 零代码范例：引用原卡 @主角.经验 自动升阶（每 500 EXP 升 1 阶，上限 20 阶），穿戴名称含「噬魂」的武器时自动提供动态攻防与专属战技",
+        "vars": {
+          "绑定武器关键词": {
+            "type": "string",
+            "default": "噬魂"
+          }
+        },
+        "computed": {
+          "已穿戴": "hasEquip('噬魂')",
+          "武器阶数": "clamp(1 + floor(@主角.经验 / 500), 1, 20)",
+          "本阶进度": "@主角.经验 % 500",
+          "成长攻击": "floor(@主角.经验 / 500) * 6",
+          "成长力量": "floor(@mod.武器阶数 / 2)",
+          "成长增伤": "min(20, @mod.武器阶数)"
+        },
+        "bars": [
+          {
+            "id": "growth_blade_exp",
+            "label": "噬魂共鸣",
+            "value": "@mod.本阶进度",
+            "max": 500,
+            "color": "#a855f7",
+            "subText": "Lv.{@mod.武器阶数} · 攻+{@mod.成长攻击} · 伤+{@mod.成长增伤}%",
+            "visibleWhen": "@mod.已穿戴"
+          }
+        ],
+        "cards": [
+          {
+            "id": "growth_blade_card",
+            "title": "噬魂成长魔剑 · 经验共鸣",
+            "fields": [
+              {
+                "label": "激活状态",
+                "value": "@mod.已穿戴 ? '已共鸣生效' : '未穿戴含「噬魂」武器'"
+              },
+              {
+                "label": "同步主角经验",
+                "value": "@主角.经验",
+                "suffix": " EXP"
+              },
+              {
+                "label": "当前武器阶数",
+                "value": "@mod.武器阶数",
+                "suffix": " / 20 阶"
+              },
+              {
+                "label": "实时攻/力加成",
+                "value": "'攻+' + @mod.成长攻击 + ' / 力+' + @mod.成长力量"
+              }
+            ],
+            "note": "提示：只要主手/副手装备名称含「噬魂」，每次获取经验后都会自动升阶并强化面板与程序化战斗伤害"
+          }
+        ],
+        "statBonuses": [
+          {
+            "id": "soul_resonance",
+            "name": "噬魂魔剑·经验共鸣",
+            "type": "增益",
+            "when": "@mod.已穿戴",
+            "fix": {
+              "攻击": "@mod.成长攻击",
+              "力量": "@mod.成长力量"
+            },
+            "pct": {
+              "伤害": "@mod.成长增伤"
+            },
+            "desc": "武器阶数 Lv.{@mod.武器阶数}：攻击 +{@mod.成长攻击}、力量 +{@mod.成长力量}、伤害 +{@mod.成长增伤}%"
+          }
+        ],
+        "combatActions": [
+          {
+            "id": "soul_cleave",
+            "name": "噬魂裂斩",
+            "apCost": 3,
+            "cd": 2,
+            "target": "enemy",
+            "targets": 1,
+            "visibleWhen": "@mod.已穿戴",
+            "effect": {
+              "kind": "damage",
+              "formula": "(@状态.计算.攻击 * 1.45) + (@mod.武器阶数 * 12)",
+              "ignoreDefPct": 25,
+              "selfShield": 40
+            },
+            "desc": "引爆噬魂共鸣（Lv.{@mod.武器阶数}），造成无视 25% 防御的斩击并获得 40 护盾"
+          }
+        ],
+        "worldbookEntries": [
+          {
+            "name": "噬魂成长魔剑设定",
+            "constant": false,
+            "keys": [
+              "噬魂",
+              "魔剑",
+              "成长武器",
+              "噬魂之刃"
+            ],
+            "order": 125,
+            "content": "【扩展Mod · 噬魂成长魔剑】\n当主角穿戴名称包含「噬魂」的武器时，魔剑会自动与主角累计经验（`/主角/经验`）共鸣，每 500 EXP 提升 1 阶（最高 20 阶），攻击与力量加成由系统自动实时结算，剧情中可描写剑身随阶数提升浮现紫罗兰光纹的异象。"
+          }
+        ]
+      },
+      "code": "{\n  \"id\": \"growth_blade\",\n  \"name\": \"噬魂成长魔剑（经验共鸣）\",\n  \"version\": \"1.0.0\",\n  \"author\": \"SAO-MVU Official Example\",\n  \"desc\": \"纯 JSON 零代码范例：引用原卡 @主角.经验 自动升阶（每 500 EXP 升 1 阶，上限 20 阶），穿戴名称含「噬魂」的武器时自动提供动态攻防与专属战技\",\n  \"vars\": {\n    \"绑定武器关键词\": { \"type\": \"string\", \"default\": \"噬魂\" }\n  },\n  \"computed\": {\n    \"已穿戴\": \"hasEquip('噬魂')\",\n    \"武器阶数\": \"clamp(1 + floor(@主角.经验 / 500), 1, 20)\",\n    \"本阶进度\": \"@主角.经验 % 500\",\n    \"成长攻击\": \"floor(@主角.经验 / 500) * 6\",\n    \"成长力量\": \"floor(@mod.武器阶数 / 2)\",\n    \"成长增伤\": \"min(20, @mod.武器阶数)\"\n  },\n  \"bars\": [\n    {\n      \"id\": \"growth_blade_exp\",\n      \"label\": \"噬魂共鸣\",\n      \"value\": \"@mod.本阶进度\",\n      \"max\": 500,\n      \"color\": \"#a855f7\",\n      \"subText\": \"Lv.{@mod.武器阶数} · 攻+{@mod.成长攻击} · 伤+{@mod.成长增伤}%\",\n      \"visibleWhen\": \"@mod.已穿戴\"\n    }\n  ],\n  \"cards\": [\n    {\n      \"id\": \"growth_blade_card\",\n      \"title\": \"噬魂成长魔剑 · 经验共鸣\",\n      \"fields\": [\n        { \"label\": \"激活状态\", \"value\": \"@mod.已穿戴 ? '已共鸣生效' : '未穿戴含「噬魂」武器'\" },\n        { \"label\": \"同步主角经验\", \"value\": \"@主角.经验\", \"suffix\": \" EXP\" },\n        { \"label\": \"当前武器阶数\", \"value\": \"@mod.武器阶数\", \"suffix\": \" / 20 阶\" },\n        { \"label\": \"实时攻/力加成\", \"value\": \"'攻+' + @mod.成长攻击 + ' / 力+' + @mod.成长力量\" }\n      ],\n      \"note\": \"提示：只要主手/副手装备名称含「噬魂」，每次获取经验后都会自动升阶并强化面板与程序化战斗伤害\"\n    }\n  ],\n  \"statBonuses\": [\n    {\n      \"id\": \"soul_resonance\",\n      \"name\": \"噬魂魔剑·经验共鸣\",\n      \"type\": \"增益\",\n      \"when\": \"@mod.已穿戴\",\n      \"fix\": { \"攻击\": \"@mod.成长攻击\", \"力量\": \"@mod.成长力量\" },\n      \"pct\": { \"伤害\": \"@mod.成长增伤\" },\n      \"desc\": \"武器阶数 Lv.{@mod.武器阶数}：攻击 +{@mod.成长攻击}、力量 +{@mod.成长力量}、伤害 +{@mod.成长增伤}%\"\n    }\n  ],\n  \"combatActions\": [\n    {\n      \"id\": \"soul_cleave\",\n      \"name\": \"噬魂裂斩\",\n      \"apCost\": 3,\n      \"cd\": 2,\n      \"target\": \"enemy\",\n      \"targets\": 1,\n      \"visibleWhen\": \"@mod.已穿戴\",\n      \"effect\": {\n        \"kind\": \"damage\",\n        \"formula\": \"(@状态.计算.攻击 * 1.45) + (@mod.武器阶数 * 12)\",\n        \"ignoreDefPct\": 25,\n        \"selfShield\": 40\n      },\n      \"desc\": \"引爆噬魂共鸣（Lv.{@mod.武器阶数}），造成无视 25% 防御的斩击并获得 40 护盾\"\n    }\n  ],\n  \"worldbookEntries\": [\n    {\n      \"name\": \"噬魂成长魔剑设定\",\n      \"constant\": false,\n      \"keys\": [\"噬魂\", \"魔剑\", \"成长武器\", \"噬魂之刃\"],\n      \"order\": 125,\n      \"content\": \"【扩展Mod · 噬魂成长魔剑】\\n当主角穿戴名称包含「噬魂」的武器时，魔剑会自动与主角累计经验（`/主角/经验`）共鸣，每 500 EXP 提升 1 阶（最高 20 阶），攻击与力量加成由系统自动实时结算，剧情中可描写剑身随阶数提升浮现紫罗兰光纹的异象。\"\n    }\n  ]\n}\n"
+    },
+    {
+      "id": "arcane_magic_pack",
+      "name": "异界魔法与护盾技能包",
+      "version": "1.0.0",
+      "author": "SAO-MVU Official Example",
+      "desc": "JS 钩子范例：新增随智力成长的魔力(MP)条、炎爆术/神圣治愈/苍穹护壁，且战斗每大回合自动回蓝",
+      "kind": "js",
+      "filename": "03-arcane-magic-pack.js",
+      "tags": [
+        "JS钩子",
+        "状态条",
+        "战斗技能",
+        "魔法",
+        "团队辅助"
+      ],
+      "counts": {
+        "vars": 1,
+        "bars": 1,
+        "bonuses": 0,
+        "actions": 3,
+        "wbEntries": 0,
+        "hasHooks": true
+      },
+      "code": "/**\n * SAO-MVU Mod JS 脚本范例：异界魔法与护盾技能包（03-arcane-magic-pack.js）\n * 安装方式：在 SillyTavern 酒馆助手新建脚本并启用，即可在不改动原卡的情况下增加 MP 条、\n *           3 个自定义战斗魔法（含 JS execute 结算）以及每大回合自动回蓝钩子。\n */\n(function () {\n  'use strict';\n\n  function findModSdk() {\n    let w = typeof window !== 'undefined' ? window : null;\n    for (let i = 0; i < 8 && w; i++) {\n      try {\n        if (w.SAO_MOD && typeof w.SAO_MOD.register === 'function') return w.SAO_MOD;\n        if (!w.parent || w.parent === w) break;\n        w = w.parent;\n      } catch (e) { break; }\n    }\n    return (typeof globalThis !== 'undefined' && globalThis.SAO_MOD) || null;\n  }\n\n  function registerArcaneMod(sdk) {\n    sdk.register({\n      id: 'arcane_magic_pack',\n      name: '异界魔法与护盾技能包',\n      version: '1.0.0',\n      author: 'SAO-MVU Official Example',\n      desc: 'JS 钩子范例：新增随智力成长的魔力(MP)条、炎爆术/神圣治愈/苍穹护壁，且战斗每大回合自动回蓝',\n      vars: {\n        魔力: { type: 'number', default: 120, min: 0, max: '100 + @状态.计算.合计.智力 * 15' },\n      },\n      computed: {\n        魔力上限: '100 + @状态.计算.合计.智力 * 15',\n      },\n      bars: [\n        {\n          id: 'arcane_mp',\n          label: 'MP',\n          var: '魔力',\n          max: '@mod.魔力上限',\n          color: '#6366f1',\n          warnBelow: 25,\n          subText: '智力增幅上限 · 战中每回合 +15',\n        },\n      ],\n      cards: [\n        {\n          id: 'arcane_book',\n          title: '异界咏唱魔导书',\n          fields: [\n            { label: '当前魔力', value: \"@mod.魔力 + ' / ' + @mod.魔力上限\" },\n            { label: '已解锁法术', value: \"'炎爆术 / 神圣治愈 / 苍穹护壁'\" },\n          ],\n        },\n      ],\n      combatActions: [\n        {\n          id: 'fireball',\n          name: '炎爆术',\n          apCost: 2,\n          cd: 1,\n          target: 'enemy',\n          targets: 1,\n          costVar: { var: '魔力', amount: 25 },\n          desc: '耗 2 AP / 25 MP，释放无视 30% 防御的爆裂火球并高概率附加灼烧',\n          effect: {\n            kind: 'damage',\n            base: 55,\n            scaleAttr: '智力',\n            scaleMult: 18,\n            ignoreDefPct: 30,\n            dot: { name: '烈焰灼烧', turns: 2, pctMaxHp: 4, chance: 80 },\n          },\n        },\n        {\n          id: 'holy_heal',\n          name: '神圣治愈',\n          apCost: 2,\n          cd: 2,\n          target: 'all_allies',\n          costVar: { var: '魔力', amount: 30 },\n          desc: '耗 2 AP / 30 MP，为全体存活队友回复生命并净化负面状态',\n          execute(ctx) {\n            const healAmt = Math.floor(80 + ctx.actorStats.intel * 20);\n            for (const ally of ctx.targets) {\n              ctx.heal(ally, healAmt, '神圣治愈');\n              ally.buffs = (ally.buffs || []).filter((b) => !b.isNeg);\n            }\n            ctx.log(`✨ ${ctx.actor.name} 咏唱「神圣治愈」，全体回复 +${healAmt} HP 并净化异常！`, 'heal', true);\n          },\n        },\n        {\n          id: 'aegis_dome',\n          name: '苍穹护壁',\n          apCost: 2,\n          cd: 2,\n          target: 'all_allies',\n          costVar: { var: '魔力', amount: 35 },\n          desc: '耗 2 AP / 35 MP，为全队展开吸收伤害的魔力护盾并提升 15% 防御',\n          execute(ctx) {\n            const shieldAmt = Math.floor(90 + ctx.actorStats.intel * 18);\n            for (const ally of ctx.targets) {\n              ctx.addShield(ally, shieldAmt, '苍穹护壁');\n              ctx.addBuff(ally, { name: '苍穹护壁', turns: 2, isNeg: false, pct: { 防御: 15 } });\n            }\n          },\n        },\n      ],\n      hooks: {\n        onRoundEnd(ctx) {\n          const maxMp = 100 + (Number(ctx.get('状态.计算.合计.智力')) || 1) * 15;\n          const cur = Number(ctx.mod['魔力']) || 0;\n          const next = Math.min(maxMp, cur + 15);\n          if (next > cur) {\n            ctx.mod['魔力'] = next;\n            if (typeof ctx.addLog === 'function') {\n              ctx.addLog(`🔮 魔力自然回流 +${next - cur} MP（当前 ${next}/${maxMp}）`, 'buff', false);\n            }\n          }\n        },\n        onBattleEnd(ctx) {\n          if (ctx.state && Array.isArray(ctx.state.modReportLines)) {\n            ctx.state.modReportLines.push(`异界魔力结余 ${ctx.mod['魔力'] ?? 0} MP`);\n          }\n        },\n      },\n    });\n  }\n\n  const readySdk = findModSdk();\n  if (readySdk) {\n    registerArcaneMod(readySdk);\n    return;\n  }\n  let attempts = 0;\n  let timer = 0;\n  timer = setInterval(function () {\n    const sdk = findModSdk();\n    if (sdk) {\n      clearInterval(timer);\n      registerArcaneMod(sdk);\n    } else if (++attempts > 40) {\n      clearInterval(timer);\n    }\n  }, 200);\n})();\n"
+    },
+    {
+      "id": "parry_riposte",
+      "name": "心眼弹反架势（反击 + 拉条）",
+      "version": "1.0.0",
+      "author": "SAO-MVU Official Example",
+      "desc": "程序化战斗新增「弹反架势」：受击减伤 85%、自动挥剑反击破防，并立刻拉升行动条至下一顺位 +2 AP",
+      "kind": "js",
+      "filename": "04-parry-riposte-stance.js",
+      "tags": [
+        "JS钩子",
+        "状态条",
+        "战斗技能",
+        "弹反反击",
+        "拉条插队"
+      ],
+      "counts": {
+        "vars": 1,
+        "bars": 1,
+        "bonuses": 0,
+        "actions": 1,
+        "wbEntries": 0,
+        "hasHooks": true
+      },
+      "code": "/**\n * SAO-MVU Mod JS 脚本范例：心眼弹反架势（04-parry-riposte-stance.js）\n * 效果：\n *   1. 在程序化战斗「✦ 扩展/魔法」页签新增「⚡ 弹反架势（心眼·流转）」（1 AP / CD 1）；\n *   2. 开启架势后，下一次受到敌方攻击时自动触发【完美弹反】：\n *      - 抵消 85% 来袭伤害；\n *      - 立即以「流转反击」挥剑反击攻击者（145% 面板攻击、无视 30% 防御，并附加 1 回合「破防 -20%」）；\n *      - 立即「拉条插队」把自身行动顺位提前至下一动并回复 +2 AP，无缝衔接剑技连招！\n *   3. 自动记录本存档累计完美弹反次数（/扩展/parry_riposte/累计弹反），并在面板展示「心眼弹反」进度条。\n */\n(function () {\n  'use strict';\n\n  function findModSdk() {\n    let w = typeof window !== 'undefined' ? window : null;\n    for (let i = 0; i < 8 && w; i++) {\n      try {\n        if (w.SAO_MOD && typeof w.SAO_MOD.register === 'function') return w.SAO_MOD;\n        if (!w.parent || w.parent === w) break;\n        w = w.parent;\n      } catch (e) { break; }\n    }\n    return (typeof globalThis !== 'undefined' && globalThis.SAO_MOD) || null;\n  }\n\n  function registerParryMod(sdk) {\n    sdk.register({\n      id: 'parry_riposte',\n      name: '心眼弹反架势（反击 + 拉条）',\n      version: '1.0.0',\n      author: 'SAO-MVU Official Example',\n      desc: '程序化战斗新增「弹反架势」：受击减伤 85%、自动挥剑反击破防，并立刻拉升行动条至下一顺位 +2 AP',\n      vars: {\n        累计弹反: { type: 'number', default: 0, min: 0, max: 9999 },\n      },\n      computed: {\n        弹反段位: \"min(10, floor(@mod.累计弹反 / 5))\",\n        下段进度: \"@mod.累计弹反 % 5\",\n      },\n      bars: [\n        {\n          id: 'parry_mastery',\n          label: '心眼弹反',\n          value: '@mod.下段进度',\n          max: 5,\n          color: '#38bdf8',\n          subText: '弹反段位 Lv.{@mod.弹反段位} · 累计 {@mod.累计弹反} 次',\n        },\n      ],\n      combatActions: [\n        {\n          id: 'parry_stance',\n          name: '弹反架势·心眼流转',\n          apCost: 1,\n          cd: 1,\n          target: 'self',\n          desc: '耗 1 AP 摆出弹反架势：受击免伤 85% + 自动反击（无视 30% 防御并破防）+ 立刻拉条至下一动且 +2 AP',\n          execute(ctx) {\n            ctx.actor._parryReady = true;\n            ctx.addBuff(ctx.actor, {\n              name: '⚡弹反架势',\n              turns: 1,\n              isNeg: false,\n              pct: { 防御: 10 },\n            });\n            ctx.log(`⚡ ${ctx.actor.name} 横剑入鞘摆出【弹反架势·心眼流转】，静待敌锋！`, 'buff', true);\n          },\n        },\n      ],\n      hooks: {\n        onBeforeDamage(ctx) {\n          if (!ctx.target || ctx.target.side !== 'ally' || !ctx.target._parryReady) return;\n          ctx.box.damage = Math.max(1, Math.floor(ctx.box.damage * 0.15));\n          if (Array.isArray(ctx.box.tags)) ctx.box.tags.push('⚡完美弹反·免伤85%');\n        },\n        onAfterHit(ctx) {\n          const def = ctx.target;\n          const atk = ctx.attacker;\n          if (!def || def.side !== 'ally' || !def._parryReady) return;\n          def._parryReady = false;\n          // 清除架势标记 Buff\n          def.buffs = (def.buffs || []).filter((b) => b.name !== '⚡弹反架势');\n\n          // 累计弹反次数写入 Mod 数据（战后自动同步回 /扩展/parry_riposte/累计弹反）\n          ctx.mod['累计弹反'] = (Number(ctx.mod['累计弹反']) || 0) + 1;\n\n          // 1) 自动挥剑反击（145% 攻，无视 30% 防御 + 破防）\n          const combat = (typeof globalThis !== 'undefined' && globalThis.SAO_COMBAT) || (typeof window !== 'undefined' && window.SAO_COMBAT);\n          const defSt = combat && typeof combat.computeUnitStats === 'function' ? combat.computeUnitStats(def) : { atk: 60 };\n          const atkSt = combat && typeof combat.computeUnitStats === 'function' ? combat.computeUnitStats(atk) : { def: 20 };\n          const effDef = Math.floor((atkSt.def || 0) * 0.7);\n          const counterDmg = Math.max(12, Math.floor((defSt.atk || 50) * 1.45 - effDef));\n          ctx.counterAttack(counterDmg, '心眼·流转反击');\n          if (atk && !atk.dead) {\n            ctx.addBuff(atk, { name: '弹反破防', turns: 1, isNeg: true, pct: { 防御: -20 } });\n          }\n\n          // 2) 拉条插队至下一顺位 + 回复 2 AP！\n          const pulled = ctx.pullTurnOrder(def.id, 2);\n          if (pulled && typeof ctx.addLog === 'function') {\n            ctx.addLog(`⏩ 【弹反拉条】${def.name} 借力卸势，行动顺位拉升至下一动并回复 +2 AP（当前 ${def.ap} AP）！`, 'switch', true);\n          }\n          if (ctx.state && Array.isArray(ctx.state.modReportLines)) {\n            ctx.state.modReportLines.push(`${def.name}发动完美弹反反击并拉条抢攻`);\n          }\n        },\n        onRoundEnd(ctx) {\n          for (const a of (ctx.state && ctx.state.allies) || []) {\n            a._parryReady = false;\n          }\n        },\n      },\n    });\n  }\n\n  const ready = findModSdk();\n  if (ready) { registerParryMod(ready); return; }\n  let tries = 0;\n  let timer = 0;\n  timer = setInterval(function () {\n    const sdk = findModSdk();\n    if (sdk) { clearInterval(timer); registerParryMod(sdk); }\n    else if (++tries > 40) clearInterval(timer);\n  }, 200);\n})();\n"
+    },
+    {
+      "id": "crimson_resolve",
+      "name": "红血背水觉醒（纯 JSON 动态战意）",
+      "version": "1.0.0",
+      "author": "SAO-MVU Official Example",
+      "desc": "纯 JSON 零代码范例：实时引用 @主角.当前生命 与 @状态.计算.合计.生命，生命低于 50% 自动激活背水战意条、攻+25%/伤+20% 并解锁绝境必杀技",
+      "kind": "json",
+      "filename": "05-crimson-resolve-lowhp.json",
+      "tags": [
+        "纯JSON直装",
+        "状态条",
+        "动态加成",
+        "战斗技能",
+        "红血机制"
+      ],
+      "counts": {
+        "vars": 1,
+        "bars": 1,
+        "bonuses": 1,
+        "actions": 1,
+        "wbEntries": 0,
+        "hasHooks": false
+      },
+      "json": {
+        "id": "crimson_resolve",
+        "name": "红血背水觉醒（纯 JSON 动态战意）",
+        "version": "1.0.0",
+        "author": "SAO-MVU Official Example",
+        "desc": "纯 JSON 零代码范例：实时引用 @主角.当前生命 与 @状态.计算.合计.生命，生命低于 50% 自动激活背水战意条、攻+25%/伤+20% 并解锁绝境必杀技",
+        "vars": {
+          "觉醒阈值": {
+            "type": "number",
+            "default": 50,
+            "min": 10,
+            "max": 80
+          }
+        },
+        "computed": {
+          "生命比例": "clamp(round(@主角.当前生命 * 100 / max(1, @状态.计算.合计.生命)), 0, 100)",
+          "背水激活": "@mod.生命比例 <= @mod.觉醒阈值",
+          "战意值": "clamp((@mod.觉醒阈值 - @mod.生命比例) * 2, 0, 100)"
+        },
+        "bars": [
+          {
+            "id": "resolve_gauge",
+            "label": "背水战意",
+            "value": "@mod.战意值",
+            "max": 100,
+            "color": "#ef4444",
+            "warnBelow": 100,
+            "subText": "HP {@mod.生命比例}% · 攻+25% / 伤+20%",
+            "visibleWhen": "@mod.背水激活"
+          }
+        ],
+        "cards": [
+          {
+            "id": "resolve_card",
+            "title": "背水一战 · 战意共鸣",
+            "fields": [
+              {
+                "label": "当前生命比例",
+                "value": "@mod.生命比例",
+                "suffix": "%"
+              },
+              {
+                "label": "背水状态",
+                "value": "@mod.背水激活 ? '🔥 已觉醒（攻+25%/伤+20%）' : '待机（HP ≤ 50% 触发）'"
+              }
+            ]
+          }
+        ],
+        "statBonuses": [
+          {
+            "id": "last_stand_buff",
+            "name": "背水觉醒",
+            "type": "增益",
+            "when": "@mod.背水激活",
+            "pct": {
+              "攻击": 25,
+              "伤害": 20
+            },
+            "desc": "生命低于 50%，意志爆发：攻击 +25%、最终伤害 +20%"
+          }
+        ],
+        "combatActions": [
+          {
+            "id": "desperate_flash",
+            "name": "绝境·背水一闪",
+            "apCost": 3,
+            "cd": 2,
+            "target": "enemy",
+            "targets": 1,
+            "visibleWhen": "@mod.背水激活",
+            "effect": {
+              "kind": "damage",
+              "formula": "(@状态.计算.攻击 * 1.9) + (@mod.战意值 * 2)",
+              "ignoreDefPct": 40,
+              "selfShield": 60
+            },
+            "desc": "仅限背水觉醒时可用：倾尽战意斩出无视 40% 防御的一击并获 60 护盾"
+          }
+        ]
+      },
+      "code": "{\n  \"id\": \"crimson_resolve\",\n  \"name\": \"红血背水觉醒（纯 JSON 动态战意）\",\n  \"version\": \"1.0.0\",\n  \"author\": \"SAO-MVU Official Example\",\n  \"desc\": \"纯 JSON 零代码范例：实时引用 @主角.当前生命 与 @状态.计算.合计.生命，生命低于 50% 自动激活背水战意条、攻+25%/伤+20% 并解锁绝境必杀技\",\n  \"vars\": {\n    \"觉醒阈值\": { \"type\": \"number\", \"default\": 50, \"min\": 10, \"max\": 80 }\n  },\n  \"computed\": {\n    \"生命比例\": \"clamp(round(@主角.当前生命 * 100 / max(1, @状态.计算.合计.生命)), 0, 100)\",\n    \"背水激活\": \"@mod.生命比例 <= @mod.觉醒阈值\",\n    \"战意值\": \"clamp((@mod.觉醒阈值 - @mod.生命比例) * 2, 0, 100)\"\n  },\n  \"bars\": [\n    {\n      \"id\": \"resolve_gauge\",\n      \"label\": \"背水战意\",\n      \"value\": \"@mod.战意值\",\n      \"max\": 100,\n      \"color\": \"#ef4444\",\n      \"warnBelow\": 100,\n      \"subText\": \"HP {@mod.生命比例}% · 攻+25% / 伤+20%\",\n      \"visibleWhen\": \"@mod.背水激活\"\n    }\n  ],\n  \"cards\": [\n    {\n      \"id\": \"resolve_card\",\n      \"title\": \"背水一战 · 战意共鸣\",\n      \"fields\": [\n        { \"label\": \"当前生命比例\", \"value\": \"@mod.生命比例\", \"suffix\": \"%\" },\n        { \"label\": \"背水状态\", \"value\": \"@mod.背水激活 ? '🔥 已觉醒（攻+25%/伤+20%）' : '待机（HP ≤ 50% 触发）'\" }\n      ]\n    }\n  ],\n  \"statBonuses\": [\n    {\n      \"id\": \"last_stand_buff\",\n      \"name\": \"背水觉醒\",\n      \"type\": \"增益\",\n      \"when\": \"@mod.背水激活\",\n      \"pct\": { \"攻击\": 25, \"伤害\": 20 },\n      \"desc\": \"生命低于 50%，意志爆发：攻击 +25%、最终伤害 +20%\"\n    }\n  ],\n  \"combatActions\": [\n    {\n      \"id\": \"desperate_flash\",\n      \"name\": \"绝境·背水一闪\",\n      \"apCost\": 3,\n      \"cd\": 2,\n      \"target\": \"enemy\",\n      \"targets\": 1,\n      \"visibleWhen\": \"@mod.背水激活\",\n      \"effect\": {\n        \"kind\": \"damage\",\n        \"formula\": \"(@状态.计算.攻击 * 1.9) + (@mod.战意值 * 2)\",\n        \"ignoreDefPct\": 40,\n        \"selfShield\": 60\n      },\n      \"desc\": \"仅限背水觉醒时可用：倾尽战意斩出无视 40% 防御的一击并获 60 护盾\"\n    }\n  ]\n}\n"
+    },
+    {
+      "id": "alchemy_craft",
+      "name": "艾恩葛朗特炼金工坊（一体化世界书包）",
+      "version": "1.0.0",
+      "author": "SAO-MVU Official Example",
+      "desc": "纯 JSON 一体化世界书包范例：导入即自动并入 2 条 [MOD:alchemy_craft] 主世界书规则，附带炼金熟稔度进度条与群伤炼金爆裂瓶战技",
+      "kind": "json",
+      "filename": "06-alchemy-craft-worldbook.json",
+      "tags": [
+        "纯JSON直装",
+        "状态条",
+        "主书规则",
+        "战斗技能"
+      ],
+      "counts": {
+        "vars": 2,
+        "bars": 1,
+        "bonuses": 0,
+        "actions": 1,
+        "wbEntries": 2,
+        "hasHooks": false
+      },
+      "json": {
+        "id": "alchemy_craft",
+        "name": "艾恩葛朗特炼金工坊（一体化世界书包）",
+        "version": "1.0.0",
+        "author": "SAO-MVU Official Example",
+        "desc": "纯 JSON 一体化世界书包范例：导入即自动并入 2 条 [MOD:alchemy_craft] 主世界书规则，附带炼金熟稔度进度条与群伤炼金爆裂瓶战技",
+        "vars": {
+          "炼金熟稔": {
+            "type": "number",
+            "default": 10,
+            "min": 0,
+            "max": 1000
+          },
+          "炼金瓶储备": {
+            "type": "number",
+            "default": 3,
+            "min": 0,
+            "max": 10
+          }
+        },
+        "computed": {
+          "炼金阶位": "clamp(1 + floor(@mod.炼金熟稔 / 100), 1, 10)",
+          "爆裂威力": "70 + @mod.炼金阶位 * 22 + @状态.计算.合计.智力 * 8"
+        },
+        "bars": [
+          {
+            "id": "alchemy_prof",
+            "label": "炼金熟稔",
+            "var": "炼金熟稔",
+            "max": 1000,
+            "color": "#10b981",
+            "subText": "Lv.{@mod.炼金阶位} · 爆裂瓶余 {@mod.炼金瓶储备} 枚"
+          }
+        ],
+        "cards": [
+          {
+            "id": "alchemy_summary",
+            "title": "炼金工坊档案",
+            "fields": [
+              {
+                "label": "炼金阶位",
+                "value": "@mod.炼金阶位",
+                "suffix": " 阶"
+              },
+              {
+                "label": "爆裂瓶储备",
+                "var": "炼金瓶储备",
+                "suffix": " / 10"
+              },
+              {
+                "label": "预估爆裂威力",
+                "value": "@mod.爆裂威力"
+              }
+            ],
+            "note": "在城镇炼制后 AI 通过 /扩展/alchemy_craft/炼金瓶储备 补充库存"
+          }
+        ],
+        "combatActions": [
+          {
+            "id": "alchemy_bomb",
+            "name": "炼金爆裂瓶",
+            "apCost": 2,
+            "cd": 1,
+            "target": "all_enemies",
+            "costVar": {
+              "var": "炼金瓶储备",
+              "amount": 1
+            },
+            "effect": {
+              "kind": "damage",
+              "formula": "@mod.爆裂威力",
+              "ignoreDefPct": 35,
+              "dot": {
+                "name": "酸液腐蚀",
+                "turns": 2,
+                "pctMaxHp": 5,
+                "chance": 85
+              }
+            },
+            "desc": "消耗 1 枚炼金瓶，对全体敌人造成无视 35% 防御的炼金爆炸并附加酸液腐蚀"
+          }
+        ],
+        "worldbookEntries": [
+          {
+            "name": "炼金工坊与药剂调合规则",
+            "constant": false,
+            "keys": [
+              "炼金",
+              "调合",
+              "爆裂瓶",
+              "药水",
+              "草药",
+              "工坊"
+            ],
+            "order": 122,
+            "content": "【扩展Mod · 艾恩葛朗特炼金工坊】\n1. 主角拥有炼金熟稔度（`/扩展/alchemy_craft/炼金熟稔`，0~1000）与战斗投掷道具「炼金爆裂瓶」储备（`/扩展/alchemy_craft/炼金瓶储备`，0~10）。\n2. 在城镇药房、铁匠铺角落或安全区旅馆使用草药/怪物素材调合炼金瓶时，请对 `/扩展/alchemy_craft/炼金熟稔` 增加 +15~35，并补充 `/扩展/alchemy_craft/炼金瓶储备` (+1~3)。"
+          },
+          {
+            "name": "炼金爆裂瓶战后演出参考",
+            "constant": false,
+            "keys": [
+              "炼金爆裂瓶",
+              "酸液腐蚀"
+            ],
+            "order": 123,
+            "content": "当战报中出现「炼金爆裂瓶」时，请描写玻璃瓶在怪物脚下碎裂、翡翠色炼金火焰与腐蚀酸雾四散的战场演出。"
+          }
+        ]
+      },
+      "code": "{\n  \"id\": \"alchemy_craft\",\n  \"name\": \"艾恩葛朗特炼金工坊（一体化世界书包）\",\n  \"version\": \"1.0.0\",\n  \"author\": \"SAO-MVU Official Example\",\n  \"desc\": \"纯 JSON 一体化世界书包范例：导入即自动并入 2 条 [MOD:alchemy_craft] 主世界书规则，附带炼金熟稔度进度条与群伤炼金爆裂瓶战技\",\n  \"vars\": {\n    \"炼金熟稔\": { \"type\": \"number\", \"default\": 10, \"min\": 0, \"max\": 1000 },\n    \"炼金瓶储备\": { \"type\": \"number\", \"default\": 3, \"min\": 0, \"max\": 10 }\n  },\n  \"computed\": {\n    \"炼金阶位\": \"clamp(1 + floor(@mod.炼金熟稔 / 100), 1, 10)\",\n    \"爆裂威力\": \"70 + @mod.炼金阶位 * 22 + @状态.计算.合计.智力 * 8\"\n  },\n  \"bars\": [\n    {\n      \"id\": \"alchemy_prof\",\n      \"label\": \"炼金熟稔\",\n      \"var\": \"炼金熟稔\",\n      \"max\": 1000,\n      \"color\": \"#10b981\",\n      \"subText\": \"Lv.{@mod.炼金阶位} · 爆裂瓶余 {@mod.炼金瓶储备} 枚\"\n    }\n  ],\n  \"cards\": [\n    {\n      \"id\": \"alchemy_summary\",\n      \"title\": \"炼金工坊档案\",\n      \"fields\": [\n        { \"label\": \"炼金阶位\", \"value\": \"@mod.炼金阶位\", \"suffix\": \" 阶\" },\n        { \"label\": \"爆裂瓶储备\", \"var\": \"炼金瓶储备\", \"suffix\": \" / 10\" },\n        { \"label\": \"预估爆裂威力\", \"value\": \"@mod.爆裂威力\" }\n      ],\n      \"note\": \"在城镇炼制后 AI 通过 /扩展/alchemy_craft/炼金瓶储备 补充库存\"\n    }\n  ],\n  \"combatActions\": [\n    {\n      \"id\": \"alchemy_bomb\",\n      \"name\": \"炼金爆裂瓶\",\n      \"apCost\": 2,\n      \"cd\": 1,\n      \"target\": \"all_enemies\",\n      \"costVar\": { \"var\": \"炼金瓶储备\", \"amount\": 1 },\n      \"effect\": {\n        \"kind\": \"damage\",\n        \"formula\": \"@mod.爆裂威力\",\n        \"ignoreDefPct\": 35,\n        \"dot\": { \"name\": \"酸液腐蚀\", \"turns\": 2, \"pctMaxHp\": 5, \"chance\": 85 }\n      },\n      \"desc\": \"消耗 1 枚炼金瓶，对全体敌人造成无视 35% 防御的炼金爆炸并附加酸液腐蚀\"\n    }\n  ],\n  \"worldbookEntries\": [\n    {\n      \"name\": \"炼金工坊与药剂调合规则\",\n      \"constant\": false,\n      \"keys\": [\"炼金\", \"调合\", \"爆裂瓶\", \"药水\", \"草药\", \"工坊\"],\n      \"order\": 122,\n      \"content\": \"【扩展Mod · 艾恩葛朗特炼金工坊】\\n1. 主角拥有炼金熟稔度（`/扩展/alchemy_craft/炼金熟稔`，0~1000）与战斗投掷道具「炼金爆裂瓶」储备（`/扩展/alchemy_craft/炼金瓶储备`，0~10）。\\n2. 在城镇药房、铁匠铺角落或安全区旅馆使用草药/怪物素材调合炼金瓶时，请对 `/扩展/alchemy_craft/炼金熟稔` 增加 +15~35，并补充 `/扩展/alchemy_craft/炼金瓶储备` (+1~3)。\"\n    },\n    {\n      \"name\": \"炼金爆裂瓶战后演出参考\",\n      \"constant\": false,\n      \"keys\": [\"炼金爆裂瓶\", \"酸液腐蚀\"],\n      \"order\": 123,\n      \"content\": \"当战报中出现「炼金爆裂瓶」时，请描写玻璃瓶在怪物脚下碎裂、翡翠色炼金火焰与腐蚀酸雾四散的战场演出。\"\n    }\n  ]\n}\n"
+    },
+    {
+      "id": "tactical_commander",
+      "name": "前线战术指挥官（全队拉条 + 先遣护盾）",
+      "version": "1.0.0",
+      "author": "SAO-MVU Official Example",
+      "desc": "开战自动为全队套上先遣护盾；战中可发动「突击号令」拉升全体队友行动条并增伤",
+      "kind": "js",
+      "filename": "07-party-haste-commander.js",
+      "tags": [
+        "JS钩子",
+        "状态条",
+        "战斗技能",
+        "拉条插队",
+        "团队辅助"
+      ],
+      "counts": {
+        "vars": 1,
+        "bars": 1,
+        "bonuses": 0,
+        "actions": 1,
+        "wbEntries": 0,
+        "hasHooks": true
+      },
+      "code": "/**\n * SAO-MVU Mod JS 脚本范例：前线战术指挥官（07-party-haste-commander.js）\n * 效果：\n *   1. 开战时自动为全队展开「先遣战术护盾」（onBattleStart 钩子）；\n *   2. 战斗「✦ 扩展/魔法」页签新增「🎺 突击号令」：\n *      - 消耗 2 AP（CD 3），立刻将所有存活队友拉条插队至前方行动顺位，每人回复 +1 AP 并附加 2 回合「突击号令（攻+15%）」！\n */\n(function () {\n  'use strict';\n\n  function findModSdk() {\n    let w = typeof window !== 'undefined' ? window : null;\n    for (let i = 0; i < 8 && w; i++) {\n      try {\n        if (w.SAO_MOD && typeof w.SAO_MOD.register === 'function') return w.SAO_MOD;\n        if (!w.parent || w.parent === w) break;\n        w = w.parent;\n      } catch (e) { break; }\n    }\n    return (typeof globalThis !== 'undefined' && globalThis.SAO_MOD) || null;\n  }\n\n  function registerCommanderMod(sdk) {\n    sdk.register({\n      id: 'tactical_commander',\n      name: '前线战术指挥官（全队拉条 + 先遣护盾）',\n      version: '1.0.0',\n      author: 'SAO-MVU Official Example',\n      desc: '开战自动为全队套上先遣护盾；战中可发动「突击号令」拉升全体队友行动条并增伤',\n      vars: {\n        指挥声望: { type: 'number', default: 10, min: 0, max: 500 },\n      },\n      bars: [\n        {\n          id: 'cmd_prestige',\n          label: '指挥声望',\n          var: '指挥声望',\n          max: 500,\n          color: '#f59e0b',\n          subText: '开战全队护盾 · 突击号令拉条',\n        },\n      ],\n      combatActions: [\n        {\n          id: 'assault_order',\n          name: '突击号令·全员拉条',\n          apCost: 2,\n          cd: 3,\n          target: 'all_allies',\n          desc: '耗 2 AP：将所有存活队友行动顺位提前、每人 +1 AP 并附加 2 回合 攻击 +15%',\n          execute(ctx) {\n            const allies = ctx.targets.slice().reverse();\n            for (const a of allies) {\n              if (a.id !== ctx.actor.id) ctx.pullTurnOrder(a.id, 1);\n              ctx.addBuff(a, { name: '突击号令', turns: 2, isNeg: false, pct: { 攻击: 15 } });\n            }\n            ctx.mod['指挥声望'] = Math.min(500, (Number(ctx.mod['指挥声望']) || 0) + 5);\n            ctx.addReportLine(`${ctx.actor.name}下达「突击号令」全队提速抢攻`);\n            ctx.log(`🎺 ${ctx.actor.name} 高声下达【突击号令】！全队行动条拉升并获得 2 回合「攻击 +15%」！`, 'switch', true);\n          },\n        },\n      ],\n      hooks: {\n        onBattleStart(ctx) {\n          const sh = 35 + Math.floor((Number(ctx.mod['指挥声望']) || 0) * 0.4);\n          for (const a of (ctx.state && ctx.state.allies) || []) {\n            if (!a.dead) a.shield = (Number(a.shield) || 0) + sh;\n          }\n          if (typeof ctx.addLog === 'function') {\n            ctx.addLog(`🛡 【前线指挥官】开战阵型就绪，全队获得 ${sh} 点先遣战术护盾！`, 'buff', false);\n          }\n        },\n      },\n    });\n  }\n\n  const ready = findModSdk();\n  if (ready) { registerCommanderMod(ready); return; }\n  let tries = 0;\n  let timer = 0;\n  timer = setInterval(function () {\n    const sdk = findModSdk();\n    if (sdk) { clearInterval(timer); registerCommanderMod(sdk); }\n    else if (++tries > 40) clearInterval(timer);\n  }, 200);\n})();\n"
+    }
+  ]
+}

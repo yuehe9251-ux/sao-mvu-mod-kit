@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SAO-MVU Mod 创意工坊 · Aincrad Extension Portal</title>
+  <meta name="description" content="刀剑神域 SAO-MVU（A5+）零侵入 Mod 创意工坊：纯 JSON 直装、主世界书自动打标、在线实时预览校验器与 AI Agent 提示词工坊。" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <div class="hero-top">
+        <span class="pill"><i class="dot"></i>AINCRAD // SAO-MVU MOD WORKSHOP v1.0</span>
+        <div class="hero-links">
+          <a class="btn sm" href="https://github.com/yuehe9251-ux/sao-mvu-mod-kit" target="_blank" rel="noopener">GitHub 仓库</a>
+          <a class="btn sm gold" href="https://github.com/yuehe9251-ux/sao-mvu-mod-kit/blob/main/AGENT_MOD_SPEC.md" target="_blank" rel="noopener">AI Agent 规范书</a>
+          <a class="btn sm" href="https://github.com/yuehe9251-ux/mvu-seedfuzz" target="_blank" rel="noopener">MVU-SeedFuzz 测变量</a>
+        </div>
+      </div>
+      <h1 class="hero-title">SAO-MVU Mod 创意工坊</h1>
+      <p class="hero-sub">
+        无需改动庞大的原卡 JSON 或占用外挂世界书槽位——一键导入纯 JSON / JS 钩子 Mod，自由扩展状态条、成长装备、弹反拉条战技与主世界书规则，升级新版本角色卡还可一键全量导出迁移。
+      </p>
+      <div class="hero-stats">
+        <div class="stat-chips" id="hero-stats">
+          <span class="stat-chip"><b>…</b>加载中</span>
+        </div>
+        <div class="hero-links">
+          <a class="btn emerald" href="./downloads/SAO-MVU-Official-JSON-Bundle.json" download>📦 一键下载全部官方 JSON 合集包</a>
+          <a class="btn primary" href="https://github.com/yuehe9251-ux/sao-mvu-mod-kit/issues/new?template=submit-mod.md" target="_blank" rel="noopener">✦ 投稿我的 Mod</a>
+        </div>
+      </div>
+    </header>
+
+    <nav class="nav-tabs" role="tablist">
+      <button type="button" class="nav-tab on" data-tab="catalog">🧩 Mod 工坊列表</button>
+      <button type="button" class="nav-tab" data-tab="validator">🧪 在线校验与预览</button>
+      <button type="button" class="nav-tab" data-tab="prompt">🤖 AI 写 Mod 提示词</button>
+      <button type="button" class="nav-tab" data-tab="guide">📖 安装与跨版本迁移</button>
+    </nav>
+
+    <!-- TAB 1: Mod 工坊 -->
+    <section class="tab-pane on" data-pane="catalog">
+      <div class="toolbar">
+        <input id="mod-search" class="search-input" type="search" placeholder="搜索 Mod 名称、标签、关键词（如 弹反 / 饥饿 / 成长 / 魔法 / 炼金）…" />
+        <div class="filter-chips" id="filter-chips">
+          <button type="button" class="fchip on" data-filter="all">全部</button>
+          <button type="button" class="fchip" data-filter="json">纯 JSON 直装</button>
+          <button type="button" class="fchip" data-filter="js">JS 钩子脚本</button>
+          <button type="button" class="fchip" data-filter="wb">含主书规则</button>
+          <button type="button" class="fchip" data-filter="combat">战斗技能/弹反</button>
+          <button type="button" class="fchip" data-filter="growth">成长/数值联动</button>
+        </div>
+      </div>
+      <div class="mod-grid" id="mod-grid"></div>
+    </section>
+
+    <!-- TAB 2: 在线校验与实时预览器 -->
+    <section class="tab-pane" data-pane="validator">
+      <div class="split-2">
+        <div class="card">
+          <h3>
+            <span>粘贴或载入 Mod JSON / 世界书包</span>
+            <span style="display:flex;gap:6px;flex-wrap:wrap">
+              <button type="button" class="btn sm" data-load-sample="survival_hunger">载入：饥饿</button>
+              <button type="button" class="btn sm" data-load-sample="growth_blade">载入：成长魔剑</button>
+              <button type="button" class="btn sm" data-load-sample="crimson_resolve">载入：红血背水</button>
+            </span>
+          </h3>
+          <textarea id="val-input" class="code-area" placeholder="在此粘贴 SAO_MOD JSON、酒馆原生世界书 JSON 或跨版本备份包，实时校验并渲染预览…"></textarea>
+          <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+            <button type="button" class="btn primary" id="btn-run-validate">▶ 运行校验与实时模拟</button>
+            <button type="button" class="btn" id="btn-copy-val">复制格式化 JSON</button>
+            <button type="button" class="btn emerald" id="btn-dl-val">下载 .json</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3><span>实时模拟沙盒（真实 SAO_MOD 内核）</span><small style="color:var(--dim);font-weight:500">改动参数即时重算</small></h3>
+          <div class="sim-controls">
+            <div class="sim-field"><label>主角经验 (@主角.经验)</label><input id="sim-exp" type="number" value="1750" /></div>
+            <div class="sim-field"><label>当前生命 (@主角.当前生命)</label><input id="sim-hp" type="number" value="420" /></div>
+            <div class="sim-field"><label>时间推进 (小时)</label><input id="sim-hours" type="number" value="2" min="0" max="24" /></div>
+            <div class="sim-field"><label>主手装备名</label><input id="sim-weapon" type="text" value="噬魂之刃" /></div>
+            <div class="sim-field"><label>当前智力</label><input id="sim-int" type="number" value="10" /></div>
+            <div class="sim-field"><label>基础饱食/演示值</label><input id="sim-hunger" type="number" value="22" /></div>
+          </div>
+          <div id="val-status" class="status-box">点击上方范例或粘贴 JSON 即可实时验证合法性并预览三视图状态条。</div>
+          <div id="val-preview"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: AI Agent 写 Mod 提示词工坊 -->
+    <section class="tab-pane" data-pane="prompt">
+      <div class="split-2">
+        <div class="card">
+          <h3><span>1. 选择想让 AI 帮你生成的 Mod 方向</span></h3>
+          <div class="filter-chips" id="prompt-presets" style="margin-bottom:12px">
+            <button type="button" class="fchip on" data-pp="bar">生存/生理状态条（如饥饿/SAN值）</button>
+            <button type="button" class="fchip" data-pp="growth">吃经验/楼层成长的专属装备</button>
+            <button type="button" class="fchip" data-pp="parry">弹反/追击/拉条战斗机制</button>
+            <button type="button" class="fchip" data-pp="magic">自定义魔法/MP/护盾技能组</button>
+            <button type="button" class="fchip" data-pp="wb">一体化世界书规则 + 玩法包</button>
+          </div>
+          <div class="sim-field" style="margin-bottom:10px">
+            <label>实现模式</label>
+            <div style="display:flex;gap:8px;margin-top:4px">
+              <button type="button" class="fchip on" data-pmode="json">纯 JSON（推荐 · 悬浮球一键直装）</button>
+              <button type="button" class="fchip" data-pmode="js">酒馆助手 JS 钩子（支持弹反/拉条/复杂算法）</button>
+            </div>
+          </div>
+          <div class="sim-field">
+            <label>用大白话描述你想要的 Mod 效果</label>
+            <textarea id="prompt-idea" class="code-area" style="min-height:150px;font-family:var(--sans)" placeholder="例：我想给角色加一个 0~100 的理智值（SAN）进度条，进入迷宫危险区每小时 -6，低于 30 时暴击/伤害 +20% 但防御 -15%，并且自动附带一条主世界书规则让 AI 描写幻觉与低理智反应。"></textarea>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+            <button type="button" class="btn primary" id="btn-copy-prompt">📋 一键复制完整 AI 提示词</button>
+            <button type="button" class="btn gold" id="btn-copy-spec">复制 AGENT_MOD_SPEC 原文链接</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3><span>2. 生成好的 Prompt（直接发给任意 AI）</span></h3>
+          <textarea id="prompt-out" class="code-area" readonly style="min-height:330px;font-family:var(--sans)"></textarea>
+          <p style="font-size:12px;color:var(--dim);margin:8px 0 0">
+            把右侧文本直接发给 ChatGPT / Claude / Gemini / DeepSeek / Cursor，AI 会严格按 <code>AGENT_MOD_SPEC.md</code> 输出零幻觉合规 Mod；拿到结果后切到「🧪 在线校验与预览」验一下就能装进酒馆！
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: 安装、迁移与部署指南 -->
+    <section class="tab-pane" data-pane="guide">
+      <div class="split-2">
+        <div class="card">
+          <h3><span>玩家 30 秒安装 &amp; 跨版本升级指南</span></h3>
+          <div class="guide-step">
+            <b>1. 安装纯 JSON Mod / 一体化世界书包（零外挂槽位）</b><br />
+            打开角色卡右下角悬浮球 → 切到 <b>「Mod 扩展」</b> 页签 → 点击 <b>「选择 .json 文件导入」</b> 或粘贴 JSON → 确认即可。Mod 自带的 <code>worldbookEntries</code> 会自动并入当前主世界书并打标 <code>[MOD:&lt;id&gt;]</code>，开关/卸载 Mod 时自动同步启停或清理。
+          </div>
+          <div class="guide-step">
+            <b>2. 安装 JS 钩子脚本 Mod（如心眼弹反、异界魔法）</b><br />
+            在 SillyTavern「酒馆助手」中新建脚本 → 粘贴 `.js` 源码并启用 → 刷新页面即可在悬浮球「Mod 扩展」与程序化战斗「✦ 扩展/魔法」分页中看到。
+          </div>
+          <div class="guide-step">
+            <b>3. 角色卡升级（如 A5 → A6）无痛迁移全部 Mod</b><br />
+            升级前在悬浮球「Mod 扩展」点 <b>「导出全部 Mod 包」</b> 保存 <code>SAO-MVU-Mods-Backup.json</code>；装完新版卡后点 <b>「选择 .json 文件导入」</b> 选回备份文件，全部 JSON Mod 与主世界书 <code>[MOD:*]</code> 条目一步还原！
+          </div>
+        </div>
+        <div class="card">
+          <h3><span>创作者提交 &amp; MVU-SeedFuzz 压测</span></h3>
+          <div class="guide-step">
+            <b>如何向本站投稿上架你的 Mod？</b><br />
+            ① 点击顶部 <b>「✦ 投稿我的 Mod」</b> 填写 Issue，或直接向 <code>examples/</code> 目录提 PR；<br />
+            ② 合并后 GitHub Actions / Cloudflare Pages 会自动运行 <code>node scripts/build-site.mjs</code> 重建目录并发布上线。
+          </div>
+          <div class="guide-step">
+            <b>用 MVU-SeedFuzz 种子盲测你的 Mod 变量规则</b>
+            <code class="guide-code">node mvu-seedfuzz/src/cli.mjs selftest --preset ./seedfuzz/sao-mod-preset.mjs
+node mvu-seedfuzz/src/cli.mjs run --preset ./seedfuzz/sao-mod-preset.mjs --seeds 1001..1010 --k 3</code>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 源码与实时预览弹窗 -->
+  <div class="modal-mask" id="code-modal">
+    <div class="modal-box">
+      <div class="modal-hd">
+        <b id="modal-title">Mod 详情</b>
+        <div style="display:flex;gap:6px">
+          <button type="button" class="btn sm primary" id="modal-copy">复制源码</button>
+          <a class="btn sm emerald" id="modal-dl" href="#" download>下载文件</a>
+          <button type="button" class="btn sm" id="modal-close">✕ 关闭</button>
+        </div>
+      </div>
+      <div class="modal-bd">
+        <div id="modal-preview-box"></div>
+        <pre class="modal-pre" id="modal-code"></pre>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="./sdk/mod-sdk.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

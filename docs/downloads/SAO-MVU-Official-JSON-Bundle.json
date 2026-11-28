@@ -1,0 +1,430 @@
+{
+  "format": "sao-mod-bundle-v1",
+  "sdkVersion": "1.0.0",
+  "exportedAt": "2026-11-28T09:19:53.277Z",
+  "modCount": 4,
+  "worldbookEntryCount": 4,
+  "mods": [
+    {
+      "id": "survival_hunger",
+      "name": "艾恩葛朗特生存饥饿与口渴",
+      "version": "1.0.0",
+      "author": "SAO-MVU Official Example",
+      "desc": "纯 JSON 零代码范例：新增饱食度与口渴度进度条，随游戏内时间自动消耗；过低时触发虚弱减益，饱腹时提供轻微回复加成",
+      "vars": {
+        "饱食度": {
+          "type": "number",
+          "default": 100,
+          "min": 0,
+          "max": 100
+        },
+        "口渴度": {
+          "type": "number",
+          "default": 100,
+          "min": 0,
+          "max": 100
+        }
+      },
+      "computed": {
+        "生理状态": "@mod.饱食度 <= 20 || @mod.口渴度 <= 20 ? '饥渴虚弱' : (@mod.饱食度 >= 80 && @mod.口渴度 >= 80 ? '精力充沛' : '正常')"
+      },
+      "bars": [
+        {
+          "id": "hunger",
+          "label": "饱食",
+          "var": "饱食度",
+          "max": 100,
+          "color": "#f59e0b",
+          "warnBelow": 25,
+          "subText": "野外 -5/h · 安全区减半"
+        },
+        {
+          "id": "thirst",
+          "label": "水分",
+          "var": "口渴度",
+          "max": 100,
+          "color": "#38bdf8",
+          "warnBelow": 25,
+          "subText": "野外 -8/h · 安全区减半"
+        }
+      ],
+      "cards": [
+        {
+          "id": "survival_summary",
+          "title": "生存体征",
+          "fields": [
+            {
+              "label": "当前状态",
+              "value": "@mod.生理状态"
+            },
+            {
+              "label": "饱食度",
+              "var": "饱食度",
+              "suffix": " / 100"
+            },
+            {
+              "label": "口渴度",
+              "var": "口渴度",
+              "suffix": " / 100"
+            }
+          ],
+          "note": "提示：进食食物或饮水后 AI 会通过 /扩展/survival_hunger/ 恢复数值"
+        }
+      ],
+      "turnRules": [
+        {
+          "var": "饱食度",
+          "deltaPerHour": -5,
+          "safeZoneScale": 0.5
+        },
+        {
+          "var": "口渴度",
+          "deltaPerHour": -8,
+          "safeZoneScale": 0.5
+        }
+      ],
+      "statBonuses": [
+        {
+          "id": "well_fed",
+          "name": "饱腹充沛",
+          "type": "增益",
+          "when": "@mod.饱食度 >= 80 && @mod.口渴度 >= 80",
+          "pct": {
+            "回复": 15
+          },
+          "desc": "饱食与水分充足，自然回复 +15%"
+        },
+        {
+          "id": "starving",
+          "name": "饥渴虚弱",
+          "type": "减益",
+          "when": "@mod.饱食度 <= 20 || @mod.口渴度 <= 20",
+          "fix": {
+            "AP": -1
+          },
+          "pct": {
+            "攻击": -15
+          },
+          "desc": "极度饥渴导致体能下降：攻击 -15%、AP -1"
+        }
+      ],
+      "worldbookEntries": [
+        {
+          "name": "生存饥饿与进食规则",
+          "constant": true,
+          "keys": [
+            "饥饿",
+            "饱食",
+            "进食",
+            "食物",
+            "饮水",
+            "口渴"
+          ],
+          "order": 120,
+          "content": "【扩展Mod · 生存饥饿与口渴】\n1. 主角的饱食度与口渴度存放在 `/扩展/survival_hunger/饱食度` 与 `/扩展/survival_hunger/口渴度`（0~100，随时间由系统自动衰减，无需手动扣减时间损耗）。\n2. 当剧情中主角进食食物或饮用饮料/泉水时，请按食物分量在 `<UpdateVariable>` 中对 `/扩展/survival_hunger/饱食度`（零食 +15~25、正餐 +40~65）或 `/扩展/survival_hunger/口渴度`（+30~60）执行 `delta` 回复。\n3. 若快照显示饱食度或口渴度 <= 20，请在剧情中自然描写饥肠辘辘、口干舌燥与体力下降的体感。"
+        }
+      ],
+      "enabled": true
+    },
+    {
+      "id": "growth_blade",
+      "name": "噬魂成长魔剑（经验共鸣）",
+      "version": "1.0.0",
+      "author": "SAO-MVU Official Example",
+      "desc": "纯 JSON 零代码范例：引用原卡 @主角.经验 自动升阶（每 500 EXP 升 1 阶，上限 20 阶），穿戴名称含「噬魂」的武器时自动提供动态攻防与专属战技",
+      "vars": {
+        "绑定武器关键词": {
+          "type": "string",
+          "default": "噬魂"
+        }
+      },
+      "computed": {
+        "已穿戴": "hasEquip('噬魂')",
+        "武器阶数": "clamp(1 + floor(@主角.经验 / 500), 1, 20)",
+        "本阶进度": "@主角.经验 % 500",
+        "成长攻击": "floor(@主角.经验 / 500) * 6",
+        "成长力量": "floor(@mod.武器阶数 / 2)",
+        "成长增伤": "min(20, @mod.武器阶数)"
+      },
+      "bars": [
+        {
+          "id": "growth_blade_exp",
+          "label": "噬魂共鸣",
+          "value": "@mod.本阶进度",
+          "max": 500,
+          "color": "#a855f7",
+          "subText": "Lv.{@mod.武器阶数} · 攻+{@mod.成长攻击} · 伤+{@mod.成长增伤}%",
+          "visibleWhen": "@mod.已穿戴"
+        }
+      ],
+      "cards": [
+        {
+          "id": "growth_blade_card",
+          "title": "噬魂成长魔剑 · 经验共鸣",
+          "fields": [
+            {
+              "label": "激活状态",
+              "value": "@mod.已穿戴 ? '已共鸣生效' : '未穿戴含「噬魂」武器'"
+            },
+            {
+              "label": "同步主角经验",
+              "value": "@主角.经验",
+              "suffix": " EXP"
+            },
+            {
+              "label": "当前武器阶数",
+              "value": "@mod.武器阶数",
+              "suffix": " / 20 阶"
+            },
+            {
+              "label": "实时攻/力加成",
+              "value": "'攻+' + @mod.成长攻击 + ' / 力+' + @mod.成长力量"
+            }
+          ],
+          "note": "提示：只要主手/副手装备名称含「噬魂」，每次获取经验后都会自动升阶并强化面板与程序化战斗伤害"
+        }
+      ],
+      "statBonuses": [
+        {
+          "id": "soul_resonance",
+          "name": "噬魂魔剑·经验共鸣",
+          "type": "增益",
+          "when": "@mod.已穿戴",
+          "fix": {
+            "攻击": "@mod.成长攻击",
+            "力量": "@mod.成长力量"
+          },
+          "pct": {
+            "伤害": "@mod.成长增伤"
+          },
+          "desc": "武器阶数 Lv.{@mod.武器阶数}：攻击 +{@mod.成长攻击}、力量 +{@mod.成长力量}、伤害 +{@mod.成长增伤}%"
+        }
+      ],
+      "combatActions": [
+        {
+          "id": "soul_cleave",
+          "name": "噬魂裂斩",
+          "apCost": 3,
+          "cd": 2,
+          "target": "enemy",
+          "targets": 1,
+          "visibleWhen": "@mod.已穿戴",
+          "effect": {
+            "kind": "damage",
+            "formula": "(@状态.计算.攻击 * 1.45) + (@mod.武器阶数 * 12)",
+            "ignoreDefPct": 25,
+            "selfShield": 40
+          },
+          "desc": "引爆噬魂共鸣（Lv.{@mod.武器阶数}），造成无视 25% 防御的斩击并获得 40 护盾"
+        }
+      ],
+      "worldbookEntries": [
+        {
+          "name": "噬魂成长魔剑设定",
+          "constant": false,
+          "keys": [
+            "噬魂",
+            "魔剑",
+            "成长武器",
+            "噬魂之刃"
+          ],
+          "order": 125,
+          "content": "【扩展Mod · 噬魂成长魔剑】\n当主角穿戴名称包含「噬魂」的武器时，魔剑会自动与主角累计经验（`/主角/经验`）共鸣，每 500 EXP 提升 1 阶（最高 20 阶），攻击与力量加成由系统自动实时结算，剧情中可描写剑身随阶数提升浮现紫罗兰光纹的异象。"
+        }
+      ],
+      "enabled": true
+    },
+    {
+      "id": "crimson_resolve",
+      "name": "红血背水觉醒（纯 JSON 动态战意）",
+      "version": "1.0.0",
+      "author": "SAO-MVU Official Example",
+      "desc": "纯 JSON 零代码范例：实时引用 @主角.当前生命 与 @状态.计算.合计.生命，生命低于 50% 自动激活背水战意条、攻+25%/伤+20% 并解锁绝境必杀技",
+      "vars": {
+        "觉醒阈值": {
+          "type": "number",
+          "default": 50,
+          "min": 10,
+          "max": 80
+        }
+      },
+      "computed": {
+        "生命比例": "clamp(round(@主角.当前生命 * 100 / max(1, @状态.计算.合计.生命)), 0, 100)",
+        "背水激活": "@mod.生命比例 <= @mod.觉醒阈值",
+        "战意值": "clamp((@mod.觉醒阈值 - @mod.生命比例) * 2, 0, 100)"
+      },
+      "bars": [
+        {
+          "id": "resolve_gauge",
+          "label": "背水战意",
+          "value": "@mod.战意值",
+          "max": 100,
+          "color": "#ef4444",
+          "warnBelow": 100,
+          "subText": "HP {@mod.生命比例}% · 攻+25% / 伤+20%",
+          "visibleWhen": "@mod.背水激活"
+        }
+      ],
+      "cards": [
+        {
+          "id": "resolve_card",
+          "title": "背水一战 · 战意共鸣",
+          "fields": [
+            {
+              "label": "当前生命比例",
+              "value": "@mod.生命比例",
+              "suffix": "%"
+            },
+            {
+              "label": "背水状态",
+              "value": "@mod.背水激活 ? '🔥 已觉醒（攻+25%/伤+20%）' : '待机（HP ≤ 50% 触发）'"
+            }
+          ]
+        }
+      ],
+      "statBonuses": [
+        {
+          "id": "last_stand_buff",
+          "name": "背水觉醒",
+          "type": "增益",
+          "when": "@mod.背水激活",
+          "pct": {
+            "攻击": 25,
+            "伤害": 20
+          },
+          "desc": "生命低于 50%，意志爆发：攻击 +25%、最终伤害 +20%"
+        }
+      ],
+      "combatActions": [
+        {
+          "id": "desperate_flash",
+          "name": "绝境·背水一闪",
+          "apCost": 3,
+          "cd": 2,
+          "target": "enemy",
+          "targets": 1,
+          "visibleWhen": "@mod.背水激活",
+          "effect": {
+            "kind": "damage",
+            "formula": "(@状态.计算.攻击 * 1.9) + (@mod.战意值 * 2)",
+            "ignoreDefPct": 40,
+            "selfShield": 60
+          },
+          "desc": "仅限背水觉醒时可用：倾尽战意斩出无视 40% 防御的一击并获 60 护盾"
+        }
+      ],
+      "enabled": true
+    },
+    {
+      "id": "alchemy_craft",
+      "name": "艾恩葛朗特炼金工坊（一体化世界书包）",
+      "version": "1.0.0",
+      "author": "SAO-MVU Official Example",
+      "desc": "纯 JSON 一体化世界书包范例：导入即自动并入 2 条 [MOD:alchemy_craft] 主世界书规则，附带炼金熟稔度进度条与群伤炼金爆裂瓶战技",
+      "vars": {
+        "炼金熟稔": {
+          "type": "number",
+          "default": 10,
+          "min": 0,
+          "max": 1000
+        },
+        "炼金瓶储备": {
+          "type": "number",
+          "default": 3,
+          "min": 0,
+          "max": 10
+        }
+      },
+      "computed": {
+        "炼金阶位": "clamp(1 + floor(@mod.炼金熟稔 / 100), 1, 10)",
+        "爆裂威力": "70 + @mod.炼金阶位 * 22 + @状态.计算.合计.智力 * 8"
+      },
+      "bars": [
+        {
+          "id": "alchemy_prof",
+          "label": "炼金熟稔",
+          "var": "炼金熟稔",
+          "max": 1000,
+          "color": "#10b981",
+          "subText": "Lv.{@mod.炼金阶位} · 爆裂瓶余 {@mod.炼金瓶储备} 枚"
+        }
+      ],
+      "cards": [
+        {
+          "id": "alchemy_summary",
+          "title": "炼金工坊档案",
+          "fields": [
+            {
+              "label": "炼金阶位",
+              "value": "@mod.炼金阶位",
+              "suffix": " 阶"
+            },
+            {
+              "label": "爆裂瓶储备",
+              "var": "炼金瓶储备",
+              "suffix": " / 10"
+            },
+            {
+              "label": "预估爆裂威力",
+              "value": "@mod.爆裂威力"
+            }
+          ],
+          "note": "在城镇炼制后 AI 通过 /扩展/alchemy_craft/炼金瓶储备 补充库存"
+        }
+      ],
+      "combatActions": [
+        {
+          "id": "alchemy_bomb",
+          "name": "炼金爆裂瓶",
+          "apCost": 2,
+          "cd": 1,
+          "target": "all_enemies",
+          "costVar": {
+            "var": "炼金瓶储备",
+            "amount": 1
+          },
+          "effect": {
+            "kind": "damage",
+            "formula": "@mod.爆裂威力",
+            "ignoreDefPct": 35,
+            "dot": {
+              "name": "酸液腐蚀",
+              "turns": 2,
+              "pctMaxHp": 5,
+              "chance": 85
+            }
+          },
+          "desc": "消耗 1 枚炼金瓶，对全体敌人造成无视 35% 防御的炼金爆炸并附加酸液腐蚀"
+        }
+      ],
+      "worldbookEntries": [
+        {
+          "name": "炼金工坊与药剂调合规则",
+          "constant": false,
+          "keys": [
+            "炼金",
+            "调合",
+            "爆裂瓶",
+            "药水",
+            "草药",
+            "工坊"
+          ],
+          "order": 122,
+          "content": "【扩展Mod · 艾恩葛朗特炼金工坊】\n1. 主角拥有炼金熟稔度（`/扩展/alchemy_craft/炼金熟稔`，0~1000）与战斗投掷道具「炼金爆裂瓶」储备（`/扩展/alchemy_craft/炼金瓶储备`，0~10）。\n2. 在城镇药房、铁匠铺角落或安全区旅馆使用草药/怪物素材调合炼金瓶时，请对 `/扩展/alchemy_craft/炼金熟稔` 增加 +15~35，并补充 `/扩展/alchemy_craft/炼金瓶储备` (+1~3)。"
+        },
+        {
+          "name": "炼金爆裂瓶战后演出参考",
+          "constant": false,
+          "keys": [
+            "炼金爆裂瓶",
+            "酸液腐蚀"
+          ],
+          "order": 123,
+          "content": "当战报中出现「炼金爆裂瓶」时，请描写玻璃瓶在怪物脚下碎裂、翡翠色炼金火焰与腐蚀酸雾四散的战场演出。"
+        }
+      ],
+      "enabled": true
+    }
+  ],
+  "worldbookEntries": []
+}
